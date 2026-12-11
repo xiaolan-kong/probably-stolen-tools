@@ -1,9 +1,10 @@
-import './assembler-model.js?v=2.5.1';
-import './assembler-joint.js?v=2.5.1';
+import './assembler-operations.js?v=2.7.0';
+import './assembler-model.js?v=2.7.0';
+import './assembler-joint.js?v=2.7.0';
 let enginePromise;
 async function engine() {
   if(!enginePromise)enginePromise=(async()=>{
-    const {dotnet}=await import('./planner/_framework/dotnet.js?v=2.5.1');
+    const {dotnet}=await import('./planner/_framework/dotnet.js?v=2.7.0');
     const runtime=await dotnet.withDebugging(0).create();
     runtime.setModuleImports('planner',{publish:json=>postMessage(JSON.parse(json))});
     return runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);

@@ -7,7 +7,7 @@ assert.equal(p.status,'clear');
 assert.equal(p.rows[0].total,15);assert.equal(p.rows[0].progress,0);
 assert.equal(p.rows[1].startTotal,515);assert.equal(p.rows[1].added,500);
 assert.equal(p.rows[1].total,368);assert.equal(p.rows[1].progress,6);
-assert.deepEqual(M.tomorrow(i,true,false),{total:515,delta:0,progress:0,rep:0});
+assert.deepEqual(M.tomorrow(i,true,false),{total:515,delta:0,progress:0,rep:0,resolvedOfficer:false,newDispatch:false});
 const delayed=M.solve({...base,amounts:[0],additions:[{day:5,amount:100}]},true,false);
 assert.equal(delayed.status,'clear');assert(delayed.days>=5);assert.equal(delayed.rows[4].startTotal,100);
 assert.equal(delayed.rows[0].total,0);

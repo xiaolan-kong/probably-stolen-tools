@@ -1,13 +1,13 @@
 {
-  "version": "0.4.3",
-  "rules": "VERSION 100 / Build 26284217",
-  "checkedDate": "2026-11-27",
+  "version": "0.5.0",
+  "rules": "VERSION 101-Rev5 / Build 27316719",
+  "checkedDate": "2026-12-12",
   "feedback": "connected",
-  "assembler": "mod-core-2.5.1",
-  "assemblerBuild": 26525552,
-  "assemblerSourceTag": "v2.5.1",
-  "assemblerSourceCommit": "1e75df23a1dc2532b78e61af733c334a78347c64",
-  "assemblerScope": "12 vanilla machines; explicit ModuleUpgrade 2.1.0 stacks; runtime-only goals and Mod patches excluded",
+  "assembler": "mod-core-2.7.0",
+  "assemblerBuild": 27316719,
+  "assemblerSourceTag": "v2.7.0",
+  "assemblerSourceCommit": "0cb0c3d87c4db565876d67c2169141f0b9f26216",
+  "assemblerScope": "14 vanilla machines; explicit ModuleUpgrade 2.1.0 stacks; runtime-only goals and Mod patches excluded",
   "guides": [
     "crime-cleanup",
     "crime-visual",
@@ -16,11 +16,12 @@
     "water-recipes"
   ],
   "guideRules": {
-    "crime": "Build 26284217",
-    "crimeReset": "Build 26337366",
-    "crimeVisual": "Build 26284217",
-    "waterBuyers": "Build 26263409",
-    "waterPurifier": "Build 26284217"
+    "crime": "Build 27316719",
+    "crimeReset": "Build 26337366; historical reset paths",
+    "crimeVisual": "Build 27316719",
+    "waterBuyers": "Build 27316719",
+    "waterPurifier": "Build 27316719",
+    "waterPour": "Build 26263409"
   },
   "backendMigration": "202611040001_guides_page_views.sql"
 }

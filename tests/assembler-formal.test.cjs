@@ -14,7 +14,8 @@ const tags=(id)=>{
   return t;
 };
 const machine=id=>({key:id,identifier:id,formal:true,width:id==='evaporator'?4:7,height:id==='evaporator'?4:5,blocked:'0',installed:[],parameters:A.readParameters(id,tags(id))});
-const machines=Object.keys(A.profiles).map(machine);
+const legacyIds=Object.keys(A.profiles).filter(id=>!A.profiles[id].rev5);
+const machines=legacyIds.map(machine);
 const piece=(key,base)=>({key,identifier:'system_module_'+key,kind:'module',base:{performance:0,efficiency:0,quality:0,...base},shape:{width:1,height:1,cells:[{x:0,y:0}]},effects:[],allowed:Object.keys(A.profiles),reason:'',machineKey:null});
 const pieces=[piece('a',{quality:100,performance:33,efficiency:15}),piece('b',{quality:50,performance:-17,efficiency:31})];
 const snapshot={formal:true,machines,pieces,attraction:{base:10,effective:10,current:10,bonus:0,hardMode:false}};
@@ -50,17 +51,17 @@ if(process.argv.includes('--engine')){
   results.native.forEach((r,i)=>assert.deepEqual(results.wasm[i].best,r.best,requests[i].machines[0].identifier));
   console.log('PASS: 12 formal machines plus shared-air joint allocation, native/WASM exact layouts and independent JS metrics.');
 }
-function saveFixture() {
+function saveFixture(version="VERSION 100") {
   const shape={'<width>k__BackingField':1,'<height>k__BackingField':1,data:[1],'<minX>k__BackingField':0,'<minY>k__BackingField':0,'<orientation>k__BackingField':0,'<flipped>k__BackingField':false};
   const raw=(id,key,t,type=[])=>({identifier:id,uniqueId:key,name:id,unitCount:1,itemTypes:type,itemShape:shape,itemModifiedShape:shape,childItems:[],childItemInventoryNode:[],_keys:Object.keys(t),_values:Object.values(t)});
   const items=[raw('save_bag',1,{})];
-  for(const [i,id] of Object.keys(A.profiles).entries()) {
-    const m=raw(id,10+i*2,{...tags(id),IS_OWNED_TAG:{valueEnabled:true},MODULE_UPGRADE_STAGE_INT:{valueInt:id==='evaporator'?0:2},TOTAL_PERCENTAGE_QUALITY_BONUS_INT:{valueInt:100}},id==='printer'?[]:['MACHINE']);
+  for(const [i,id] of (version==="VERSION 101-Rev5"?[...legacyIds,"recycler","deconstructor"]:legacyIds).entries()) {
+    const m=raw(id,10+i*2,{...tags(id),IS_OWNED_TAG:{valueEnabled:true},MODULE_UPGRADE_STAGE_INT:{valueInt:id==='evaporator'?0:2},TOTAL_PERCENTAGE_PERFORMANCE_BONUS_INT:{valueInt:0},TOTAL_PERCENTAGE_POWER_BONUS_INT:{valueInt:0},TOTAL_PERCENTAGE_QUALITY_BONUS_INT:{valueInt:100}},id==='printer'?[]:['MACHINE']);
     const p=raw('system_module_quality',11+i*2,{IS_OWNED_TAG:{valueEnabled:true},MODULE_TYPE_UNIVERSAL:{valueEnabled:true},BONUS_PERCENTAGE_PERFORMANCE_INT:{valueInt:0},BONUS_PERCENTAGE_EFFICIENCY_INT:{valueInt:0},BONUS_PERCENTAGE_QUALITY_INT:{valueInt:100}},['MODULE']);
     items[0].childItems.push(items.length);items[0].childItemInventoryNode.push(0);
     m.childItems=[items.length+1];m.childItemInventoryNode=[3];items.push(m,p);
   }
-  return {playerStore:{value:{saveVersion:'VERSION 100',saveSlotId:1,runID:'synthetic-fixture',baseStoreAttractiveness:10,projectorAttractivenessBonus:0,garbageLevel:0,isHardMode:false,mainInvJSON:JSON.stringify({saveItems:items})}},storeStation:{value:{dayCounter:1}}};
+  return {playerStore:{value:{saveVersion:version,saveSlotId:1,runID:'synthetic-fixture',baseStoreAttractiveness:10,projectorAttractivenessBonus:0,garbageLevel:0,isHardMode:false,mainInvJSON:JSON.stringify({saveItems:items})}},storeStation:{value:{dayCounter:1}}};
 }
 const imported=A.readSave(JSON.stringify(saveFixture()));
 assert.equal(imported.machines.length,12);assert.equal(imported.pieces.length,12);

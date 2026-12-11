@@ -24,6 +24,8 @@ jobs:
           node tests/fixer-tiers.test.cjs
           node tests/assembler-formal.test.cjs
           node tests/assembler-upgrade.test.cjs
+          node tests/assembler-rev5-inventory.test.cjs
+          node tests/assembler-rev5-operations.test.cjs
           node tests/ranges.test.cjs
           node tests/theme.test.cjs
           node tests/additions.test.cjs

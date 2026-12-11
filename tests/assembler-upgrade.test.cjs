@@ -52,7 +52,8 @@ if(process.argv.includes('--engine')){
   outputs[0].forEach((r,i)=>assert.deepEqual(r.best,outputs[1][i].best));
 }
 const manifest=JSON.parse(fs.readFileSync('dist/assets/planner/source-manifest.json','utf8'));
-assert.equal(manifest.tag,'v2.5.1');assert.equal(manifest.commit,'1e75df23a1dc2532b78e61af733c334a78347c64');
+assert.equal(manifest.tag,'v2.7.0');assert.equal(manifest.commit,'0cb0c3d87c4db565876d67c2169141f0b9f26216');
+assert.equal(manifest.gameBuild,27316719);
 console.log('PASS: Rev6 and explicit legacy rules, merged stacks and rounding, chip requirements, 128-cell high bit, general goals, native/WASM parity when --engine.');
 
 module.exports={cases};

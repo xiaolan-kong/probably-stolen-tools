@@ -10,7 +10,7 @@
   function searchContextKey(mode,machines,options) {
     const goals=[...new Set(machines.map(m=>m.identifier))].sort().map(id=>{
       const g=goalFor({identifier:id},options);
-      return [id,g.primary,A.secondaryFor(g),...['preferred','minQuality','minPerformance','maxPower'].map(k=>g[k]??null),
+      return [id,g.primary,A.secondaryFor(g),...['preferred','minQuality','maxQuality','minPerformance','maxPerformance','minEfficiency','maxEfficiency','maxPower'].map(k=>g[k]??null),
         (g.requirements||[]).map(r=>[r.identifier,r.count,r.exact]).sort((a,b)=>a[0].localeCompare(b[0]))];
     });
     return JSON.stringify([mode,machines.map(m=>m.key).sort(),[...(options.locks||[])].sort(),!!options.borrow,goals]);
@@ -18,14 +18,38 @@
   function jointSummary(machines,candidate,options={}) {
     const water=Array(6).fill(0);let power=0,reached=0;
     const stopped=new Set(candidate.stoppedFarms||[]),farms=machines.filter(m=>m.identifier==='moisture_farm'&&!stopped.has(m.key)),sharing=farms.some(m=>m.formal);
-    for(const m of machines){if(stopped.has(m.key))continue;const e=candidate.machines[m.key].evaluation,g=goalFor(m,options);power+=e.power;if(m.identifier==='moisture_farm')water[e.tier]+=sharing?sharedOutput(e.output,farms.length):e.output;if(g.preferred==null||raw(m,e,g)>=g.preferred)reached++;}
-    return {water,power,reached,count:machines.length,runningFarms:farms.length,stoppedFarms:[...stopped],airFactor:sharing&&farms.length?1/(1+.25*(farms.length-1)):1};
+    for(const m of machines){if(stopped.has(m.key))continue;const e=candidate.machines[m.key].evaluation,g=goalFor(m,options);power=power==null||e.power==null?null:power+e.power;if(m.identifier==='moisture_farm')water[e.tier]+=sharing?sharedOutput(e.output,farms.length):e.output;if(g.preferred==null||raw(m,e,g)>=g.preferred)reached++;}
+    const waterOutputKnown=machines.every(m=>m.identifier!=='moisture_farm'||!m.parameters?.basicOnly);
+    return {waterOutputKnown,water,power,reached,count:machines.length,runningFarms:farms.length,stoppedFarms:[...stopped],airFactor:sharing&&farms.length?1/(1+.25*(farms.length-1)):1};
+  }
+  // These are necessary inventory conditions, independent of search time and layout.
+  function sharedShortage(snapshot,machines,options) {
+    const copies=new Map(),demand=new Map(),allKeys=new Set();
+    let machinesNeedingPieces=0;
+    for(const machine of machines){
+      const goal=goalFor(machine,options),stock=A.availablePieces(snapshot,machine,options.locks,options.borrow);
+      for(const piece of stock){
+        allKeys.add(piece.key);
+        if(!copies.has(piece.identifier))copies.set(piece.identifier,new Set());
+        copies.get(piece.identifier).add(piece.key);
+      }
+      const requirements=new Map();
+      for(const req of goal.requirements)requirements.set(req.identifier,Math.max(req.count,requirements.get(req.identifier)||0));
+      for(const [id,count] of requirements)demand.set(id,count+(demand.get(id)||0));
+      if(A.statDeficit(A.fromStats(machine,{performance:0,quality:0,efficiency:0}),goal)>0||[...requirements.values()].some(n=>n>0))machinesNeedingPieces++;
+    }
+    for(const [id,count] of demand)if(count>(copies.get(id)?.size||0))
+      return `无法同时达标：所选机器共需 ${count} 件 ${id}，当前可用 ${copies.get(id)?.size||0} 件。`;
+    if(machinesNeedingPieces>allKeys.size)return `无法同时达标：${machinesNeedingPieces} 台机器各至少需要一件模组或节点，但只有 ${allKeys.size} 件可用。`;
+    return null;
   }
   function validateJoint(snapshot,machines,options,candidate) {
     if(Object.keys(candidate.machines).length!==machines.length)throw Error('联合方案的机器数量不匹配。');
     const stopped=candidate.stoppedFarms||[];
     if(!Array.isArray(stopped)||new Set(stopped).size!==stopped.length||stopped.some(k=>!machines.some(m=>m.key===k&&m.formal&&m.identifier==='moisture_farm')))throw Error('运行建议包含未知或不适用的机器。');
-    const used=new Set(),clean={machines:{},stoppedFarms:[...stopped]};
+    const uncertainWater=machines.some(m=>m.identifier==='moisture_farm'&&m.parameters?.basicOnly);
+    if(uncertainWater&&stopped.length)throw Error('缺少共享产水参数，无法验证停机建议。');
+    const used=new Set(),clean={machines:{},stoppedFarms:uncertainWater?null:[...stopped]};
     for(const m of machines){
       if(m.error||options.locks?.includes(m.key))throw Error(m.error||'联合选择中含锁定机器。');
       const p=candidate.machines[m.key];if(!p)throw Error('联合方案缺少机器。');
@@ -92,6 +116,6 @@
     }
     next.hasConfirmedAssembly=true;return next;
   }
-  Object.assign(A,{sharedOutput,jointSummary,validateJoint,preferLocalPieces,assemblyActions,completeAssembly,searchBudget,searchContextKey});
+  Object.assign(A,{sharedOutput,jointSummary,validateJoint,preferLocalPieces,assemblyActions,completeAssembly,searchBudget,searchContextKey,sharedShortage});
   if(typeof module==='object')module.exports=A;
 })(typeof self==='object'?self:globalThis);

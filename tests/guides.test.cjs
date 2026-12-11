@@ -50,11 +50,11 @@ for(const page of guidePages) {
 for(const page of ['guide-crime-cleanup.html','guide-water-formal.html','guide-crime-visual.html']) {
  const html=fs.readFileSync(path.join(dist,page),'utf8');
  assert(directory.includes(`href="${page}"`)||directory.includes(`href="${page}#`));
- assert(html.includes('未完成实机验收')&&html.includes('Build 262'));
+ assert(html.includes('未完成实机验收')&&html.includes('27316719'));
 }
 assert(article.includes('href="guide-water-formal.html"')&&gallery.includes('href="guide-water-formal.html"'));
 const assembler=fs.readFileSync(path.join(dist,'assembler.html'),'utf8');
-assert(assembler.includes('v2.5.1')&&assembler.includes('Build 26525552'));
+assert(assembler.includes('v2.7.0')&&assembler.includes('Build 27316719'));
 assert(assembler.includes('本页尚不支持')&&assembler.includes('需要实时游戏规则'));
 assert(!assembler.includes('2.0.0 已公开')&&!assembler.includes('搜索源码已同步当前'));
 console.log('PASS: current and historical guide links/resources/anchors, evidence boundaries and dated assembler snapshot.');

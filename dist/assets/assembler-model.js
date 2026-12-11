@@ -1,6 +1,7 @@
 /* Read-only adapter for the Easy Save text dialect: VERSION 100 and Demo 049-Rev5-L. */
 (function(root) {
   'use strict';
+  const operations=typeof module==='object'&&module.exports?require('./assembler-operations.js'):root.AssemblerOperations;
   function parseSaveText(text) {
     if (typeof text !== 'string' || text.length > 40 * 1024 * 1024) throw Error('存档为空或超过 40 MB。');
     let i = 0, nodes = 0;
@@ -65,6 +66,8 @@
     plant_dna_manipulator: {name:'DNA 操作机', power:12, primary:'quality'},
     printer: {name:'3D 打印机', power:8, primary:'performance'},
     deal_maker: {name:'议价设备', power:25, primary:'quality'},
+    recycler: {name:'回收机',power:6,primary:'quality',rev5:true},
+    deconstructor: {name:'拆解机',power:12,primary:'quality',rev5:true},
     evaporator: {name:'蒸发器', power:6, primary:'quality'}
   };
   const effectNames = {MODULE_EFFECT_PREMIUM:'优质', MODULE_EFFECT_INFERIOR:'劣质',
@@ -104,18 +107,24 @@
   // Captured with the published Mod's native rule reader on Build 26525552.
   const purityThresholds=[15,25,50,75,100,200];
   const purityCaps=[99.01,99.16,99.36,99.65,99.8,99.9,100];
-  function readParameters(id,tags) {
+  function readParameters(id,tags,rulesBuild) {
     const read=(key,fallback)=>tags[key]===undefined&&fallback!==undefined?fallback:integer(tags[key]?.valueInt,key);
     const ratio=key=>tags[key]?.valueEnabled?integer(read(key),key,1):null;
+    if(rulesBuild===27316719 && tags.MACHINERY_DRAWN_POWER_BASE?.valueInt==null)
+      return {basePower:0,hasKnownPower:false,basicOnly:true,missing:'基础耗能 MACHINERY_DRAWN_POWER_BASE'};
     const params={basePower:integer(read('MACHINERY_DRAWN_POWER_BASE'),'基础耗能',0),
       performanceRatio:ratio('MACHINE_PERFORMANCE_RATIO_INT'),efficiencyRatio:ratio('MACHINE_EFFICIENCY_RATIO_INT'),
       performanceReducesPower:!!tags.MACHINE_PERFORMANCE_REDUCES_POWER_TAG?.valueEnabled,
       qualityRatio:read('MACHINE_QUALITY_RATIO_INT',0),processLowPower:!!tags.LOW_POWER_MODE_BOOL?.valueBool,
       processUsesSystemPower:['printer','evaporator'].includes(id)&&!!tags.SYSTEM_TAG?.valueEnabled};
-    if(['desequencer','hydroponic','plant_dna_manipulator','printer'].includes(id))params.baseProcessingSpeed=integer(read('BASE_PROCESSING_SPEED_TAG'),'基础处理速度',0);
+    if(['desequencer','hydroponic','plant_dna_manipulator','printer'].includes(id)){
+      if(rulesBuild===27316719 && tags.BASE_PROCESSING_SPEED_TAG?.valueInt==null)
+        return {...params,basicOnly:true,missing:'基础处理速度 BASE_PROCESSING_SPEED_TAG'};
+      params.baseProcessingSpeed=integer(read('BASE_PROCESSING_SPEED_TAG'),'基础处理速度',0);
+    }
     if(id==='water_purifier'){
       params.purityThresholds=purityThresholds;
-      params.purityCaps=purityCaps;
+      params.purityCaps=rulesBuild===27316719?operations.purityCaps:purityCaps;
     }
     if(id==='mirage_projector'){
       params.projectorPerformanceRatio=Math.max(1,read('MACHINE_PERFORMANCE_RATIO_INT',0));
@@ -133,6 +142,8 @@
     power=Math.max(1,power);
     if(v.processUsesSystemPower&&!v.processLowPower){power=b-Math.trunc(mul(b,e)/100);if(power<1)throw Error('当前原生机器耗能无效。');}
     if(v.processLowPower&&['printer','evaporator'].includes(machine.identifier))power=0;
+    if(profiles[machine.identifier]?.rev5||v.basicOnly)
+      return {...stats,power:v.hasKnownPower===false?null:power,output:null,label:'专属产量',tier:0,tierLabel:'',hasKnownOutcome:false};
     let output=0,tier=0,tierLabel='',label='',adjustedQuality=v.qualityRatio>0?Math.trunc(q/v.qualityRatio):0;
     switch(machine.identifier){
       case 'moisture_farm':tier=[-50,0,50,100,150].filter(t=>q>=t).length;tierLabel=['污水','锈水','幽水','基础水','优质水','纯水'][tier];output=Math.max(0,Math.trunc(mul(integer(p+100,'性能'),850000)/100))/1000;label='标称产量（ml）';break;
@@ -212,9 +223,13 @@
   function readSave(text,options={}) {
     const raw=parseSaveText(text), player=raw?.playerStore?.value;
     if(!player||typeof player.saveVersion!=='string')throw Error('请选择游戏槽位 save_数字.es3，不是存档索引或设置文件。');
-    if(!['VERSION 049-Rev5-L','VERSION 100','VERSION 100-Rev5','VERSION 100-Rev6','VERSION 100-Rev13'].includes(player.saveVersion))throw Error(`不支持此存档版本：${plain(player.saveVersion)}。支持 VERSION 100、100-Rev5、100-Rev6、100-Rev13 及 Demo 049-Rev5-L。`);
-    if(!['auto','formal','demo',undefined].includes(options.rules))throw Error('规则选择无效。');
-    const formal=options.rules==='formal'||options.rules!=='demo'&&player.saveVersion.startsWith('VERSION 100');
+    if(!['VERSION 049-Rev5-L','VERSION 100','VERSION 100-Rev5','VERSION 100-Rev6','VERSION 100-Rev13','VERSION 101-Rev5'].includes(player.saveVersion))throw Error(`不支持此存档版本：${plain(player.saveVersion)}。支持 VERSION 101-Rev5、VERSION 100（含 Rev5、Rev6、Rev13）及 Demo 049-Rev5-L。`);
+    if(!['auto','formal','rev5','demo',undefined].includes(options.rules))throw Error('规则选择无效。');
+    const marker=player.saveVersion;
+    const selectedRules=options.rules||'auto';
+    const rules=selectedRules!=='auto'?selectedRules:marker==='VERSION 101-Rev5'?'rev5':marker.startsWith('VERSION 100')?'formal':'demo';
+    const formal=rules!=='demo';
+    const rulesBuild=rules==='rev5'?27316719:formal?26525552:null;
     const roots={mainInvJSON:'主库存',backInvJSON:'柜台',hiddenInvJSON:'暗格',showcaseInvJSON:'展示柜'};
     const items=[],byId=new Set(),warnings=[];
     for(const [field,title] of Object.entries(roots)) {
@@ -242,8 +257,15 @@
           if(seen.has(at)||seen.size>100||!parents.has(at))throw Error('存档容器关系出现循环或缺少来源。');seen.add(at);
           const current=local[at],owner=parents.get(at),parent=local[owner.parent];
           if(current.tags.ITEM_BEHIND_LOCK_TAG?.valueEnabled || parent.tags.LOCKED_CONTAINER_TAG?.valueEnabled&&parent.tags.LOCK_STATUS?.valueBool!==false)reason='容器尚未解密';
+          if(rulesBuild===27316719){
+            if((Object.hasOwn(profiles,parent.identifier)||parent.raw.itemTypes?.includes('MACHINE'))&&owner.node!==3)
+              reason=reason||'物品在机器工艺槽内，不能借用';
+            if(current.tags.PINNED_TAG?.valueEnabled)reason=reason||'物品已钉选';
+            if(['blender','chem_finisher','heating_plate','module_programmer','module_programmer_hypertech','ammo_press','ruined_machine_small','ruined_machine_medium','ruined_machine_large'].includes(parent.identifier))
+              reason=reason||'工艺槽、专用升级舱或废机内部物品受保护';
+          }
           if(!current.tags.IS_OWNED_TAG?.valueEnabled)reason=reason||'尚未拥有';
-          if(current!==item&&(Object.hasOwn(profiles,current.identifier)||current.raw.itemTypes?.includes('MACHINE')))machineKey=current.key;
+          if(current!==item&&(Object.hasOwn(profiles,current.identifier)||current.raw.itemTypes?.includes('MACHINE')))machineKey??=current.key;
           if(current!==item&&!area&&['machine_bay','machine_bay_ext'].includes(current.identifier))area={key:current.key,name:current.displayName,baseName:current.name};
           const sh=current.raw.itemModifiedShape;
           const pos=`(${integer(bp(sh,'minX'),'来源列',0,10000)+1}, ${integer(bp(sh,'minY'),'来源行',0,10000)+1})`;
@@ -290,14 +312,23 @@
     }
     const pieceMap=new Map(pieces.map(p=>[p.key,p]));
     for(const item of items) {
-      if(!Object.hasOwn(profiles,item.identifier))continue;
+      if(!Object.hasOwn(profiles,item.identifier)||profiles[item.identifier].rev5&&rulesBuild!==27316719)continue;
       const stage=intTag(item,'MODULE_UPGRADE_STAGE_INT',0);
       if(stage<0||stage>2)throw Error('机器升级等级不受支持。');
       const fixed=item.identifier==='evaporator';
       const cells=fixed||stage===2?[]:stage===1?[0,6,28,34]:[0,6,10,16,17,18,24,28,34];
-      const machine={key:item.key,name:item.name,note:item.note,displayName:item.displayName,area:item.area,sprite:`${item.raw.spriteAtlasPath?.split('/').pop()}/${item.raw.spritePath}`,identifier:item.identifier,source:item.source,position:item.position,stage,formal,width:fixed?4:7,height:fixed?4:5,blocked:cells.reduce((m,c)=>m|(1n<<BigInt(c)),0n).toString(),installed:[],error:item.reason};
+      const machine={key:item.key,name:item.name,note:item.note,displayName:item.displayName,area:item.area,sprite:`${item.raw.spriteAtlasPath?.split('/').pop()}/${item.raw.spritePath}`,identifier:item.identifier,source:item.source,position:item.position,stage,formal,rulesBuild,width:fixed?4:7,height:fixed?4:5,blocked:cells.reduce((m,c)=>m|(1n<<BigInt(c)),0n).toString(),installed:[],error:item.reason};
       machine.requiredModules=[];
-      if(formal&&item.identifier==='printer')try{
+      if(rulesBuild===27316719){
+        if(item.identifier==='mirage_projector')try{machine.supply=operations.powerSource(item);}catch{machine.supply=null;}
+        if(item.identifier==='water_purifier')try{machine.purifier=operations.readPurifier(item);}
+        catch(e){machine.purifier={notice:'净水预测无法读取：'+e.message};}
+        if(item.identifier==='printer')try{
+          const task=operations.readPrinter(item);
+          machine.printer=task;machine.inputName=task.name;machine.requiredModules=task.requirements;
+        }catch(e){machine.error=machine.error||'打印配方读取失败：'+e.message;}
+      }
+      if(formal&&rulesBuild!==27316719&&item.identifier==='printer')try{
         const chip=item.children.find(c=>c.parentNode===5);
         if(chip){
           machine.inputName=chip.displayName;
@@ -320,7 +351,10 @@
       }
       const saved={performance:intTag(item,'TOTAL_PERCENTAGE_PERFORMANCE_BONUS_INT',0),efficiency:intTag(item,'TOTAL_PERCENTAGE_POWER_BONUS_INT',0),quality:intTag(item,'TOTAL_PERCENTAGE_QUALITY_BONUS_INT',0)};
       try {
-        if(formal)machine.parameters=readParameters(item.identifier,item.tags);
+        if(formal)machine.parameters=readParameters(item.identifier,item.tags,rulesBuild);
+        if((profiles[item.identifier].rev5||machine.parameters?.basicOnly) && machine.installed.length &&
+            ['TOTAL_PERCENTAGE_PERFORMANCE_BONUS_INT','TOTAL_PERCENTAGE_POWER_BONUS_INT','TOTAL_PERCENTAGE_QUALITY_BONUS_INT'].some(key=>item.tags[key]?.valueInt==null))
+          throw Error('存档缺少已装模组的累计属性，请在游戏内核对后重新保存。');
         machine.saved=fromStats(machine,saved,machine.installed.some(pl=>pieceMap.get(pl.key).identifier==='furnace_module_blast'));
         machine.current=evaluate(machine,pieceMap,machine.installed);
         if(axes.some(k=>machine.current[k]!==saved[k]))machine.error=machine.error||'存档属性与重算不一致，暂不可生成方案';
@@ -330,37 +364,52 @@
     if(!machines.length)warnings.push('此存档的主库存、柜台、暗格和展示柜中，没有找到支持的机器。');
     const validMachines=new Set(machines.map(m=>m.key));
     for(const piece of pieces)if(piece.machineKey&&!validMachines.has(piece.machineKey))piece.reason=piece.reason||'所在机器暂不支持';
-    const attraction=storeAttraction(player);
+    const attraction=storeAttraction(player,rulesBuild,raw);
     // Save bags are serialization wrappers, not physical backpacks. Only list known general storage.
     const storage=items.filter(item=>!item.reason&&!(item.tags.LOCKED_CONTAINER_TAG?.valueEnabled&&item.tags.LOCK_STATUS?.valueBool!==false)&&(
       !item.parentKey&&['mainInvJSON','backInvJSON'].includes(item.root)||
       item.tags.CONTAINER_TAG?.valueEnabled&&/^(storage_bay(_large)?|smuggler_bay(_mod)?|backpack_(small|medium|large))$/.test(item.identifier)
     )).map(item=>({key:item.key,label:item.parentKey?`${item.displayName} #${item.key} ${item.position}`:roots[item.root],source:item.source,identifier:item.identifier}));
-    return {version:player.saveVersion,formal,rulesBuild:formal?26525552:null,coreVersion:'2.5.1',moduleUpgrade:!!options.moduleUpgrade,scope:`${player.saveSlotId}:${player.runID}`,day:raw.storeStation?.value?.dayCounter,machines,pieces,warnings,attraction,storage};
+    return {version:player.saveVersion,formal,rulesBuild,selectedRules,coreVersion:'2.7.0',moduleUpgrade:!!options.moduleUpgrade,scope:`${player.saveSlotId}:${player.runID}`,day:raw.storeStation?.value?.dayCounter,machines,pieces,warnings,attraction,storage};
   }
-  function storeAttraction(player) {
-    const base=player.baseStoreAttractiveness,bonus=player.projectorAttractivenessBonus,garbage=player.garbageLevel;
-    if(![base,bonus,garbage].every(Number.isSafeInteger)||typeof player.isHardMode!=='boolean')return null;
-    const penalty=Math.trunc(base*(garbage>2?garbage*5/100:0)),effective=base-penalty;
+  const attractionRewards=[[100,'橱窗客源'],[200,'普通客流',true],[250,'普通客流',true],[300,'客户预算'],[400,'客源等级'],[450,'客户预算'],[500,'普通客流',true],[600,'客户预算'],[650,'客源等级'],[750,'客户预算'],[900,'客户预算上限']];
+  function storeAttraction(player,rulesBuild) {
+    const rawBase=player.baseStoreAttractiveness,bonus=player.projectorAttractivenessBonus,garbage=player.garbageLevel;
+    if(![rawBase,bonus,garbage].every(Number.isSafeInteger)||typeof player.isHardMode!=='boolean')return null;
+    const modern=rulesBuild===27316719;
+    if(modern&&(!Array.isArray(player.startingPerks)||!player.startingPerks.every(p=>typeof p?.id==='string')))return null;
+    const sideStreet=modern&&player.startingPerks.some(p=>p.id==='side_street');
+    const base=rawBase-(sideStreet?50:0);
+    const penalty=Math.trunc(base*(garbage>2?garbage*5/100:0))||0,effective=base-penalty;
+    if(modern){
+      const vandalized=typeof player.isVandalized==='boolean'?player.isVandalized:null;
+      const rewardTotals=attractionRewards.filter(([, ,ordinary])=>!ordinary||vandalized===false).map(([n])=>n);
+      return {base,rawBase,bonus,garbage,penalty,effective,current:effective+bonus,hardMode:player.isHardMode,sideStreet,vandalized,rewardTotals};
+    }
     return {base,bonus,garbage,penalty,effective,current:effective+bonus,hardMode:player.isHardMode};
   }
   function targetPresets(snapshot,id,primary) {
     if(snapshot.formal&&id==='evaporator'&&primary==='quality')return [[100,'回收率 100% · 质量 100%']];
     if(id==='moisture_farm'&&primary==='quality')return [[50,'基础水 · 50%'],[100,'优质水 · 100%'],[150,'纯水 · 150%']];
-    if(id==='water_purifier'&&primary==='outcome'&&snapshot.formal)return purityCaps.map(v=>[v,`最高纯度 ${v}%`]);
+    if(id==='water_purifier'&&primary==='outcome'&&snapshot.formal)return (snapshot.rulesBuild===27316719?operations.purityCaps:purityCaps).map(v=>[v,`最高纯度 ${v}%`]);
     if(primary!=='outcome')return [];
     if(id==='desequencer')return [75,100,125].map(v=>[v,`处理速度 ${v}`]);
     if(id==='security_alarm')return [[100,'阻止率 100%']];
     if(id!=='mirage_projector'||!snapshot.attraction)return [];
-    const a=snapshot.attraction,rewards=[[100,'橱窗客源'],[200,'普通客流',true],[250,'普通客流',true],[300,'客户预算'],[400,'客源等级'],[450,'客户预算'],[500,'普通客流',true],[600,'客户预算'],[650,'客源等级'],[750,'客户预算'],[900,'客户预算上限']];
-    const remaining=rewards.filter(([v,,ordinary])=>v>a.effective&&!(a.hardMode&&ordinary));
+    const a=snapshot.attraction;
+    const remaining=attractionRewards.filter(([v,,ordinary])=>v>a.effective&&(a.rewardTotals?a.rewardTotals.includes(v):!(a.hardMode&&ordinary)));
     return remaining.length?remaining.map(([v,label])=>[v-a.effective,`店铺 ${v} · ${label}`]):[[0,'店铺基础吸引力已覆盖全部档位']];
   }
   const secondaryFor=g=>g.secondary||(g.primary==='outcome'?'power':g.primary==='performance'?'quality':'performance');
   const metric=(machine,e,axis)=>axis==='power'?-e.power:axis==='outcome'?(machine.identifier==='water_purifier'&&!machine.formal?-e.output:e.output):e[axis];
   function validateGoal(machine,g) {
     if(!['quality','performance','power','outcome'].includes(g.primary)||!['quality','performance','power'].includes(secondaryFor(g))||g.primary===secondaryFor(g))throw Error('第一、第二目标无效或重复。');
-    for(const key of ['preferred','minQuality','minPerformance','maxPower'])if(g[key]!=null&&(!(key==='preferred'&&machine.formal&&machine.identifier==='water_purifier'?Number.isFinite(g[key]):Number.isInteger(g[key]))||g[key]<(key==='maxPower'?0:-10000)||g[key]>100000))throw Error('装配目标或限制无效。');
+    if((profiles[machine.identifier]?.rev5||machine.parameters?.basicOnly) && g.primary==='outcome')throw Error('本机仅支持基础属性配装。');
+    if(machine.parameters?.hasKnownPower===false && (g.primary==='power'||secondaryFor(g)==='power'||g.maxPower!=null))throw Error('存档缺少耗能参数，请使用属性目标。');
+    for(const axis of ['Quality','Performance','Efficiency']){
+      if(g['min'+axis]!=null&&g['max'+axis]!=null&&g['min'+axis]>g['max'+axis])throw Error('属性下限不能高于上限。');
+    }
+    for(const key of ['preferred','minQuality','maxQuality','minPerformance','maxPerformance','minEfficiency','maxEfficiency','maxPower'])if(g[key]!=null&&(!(key==='preferred'&&machine.formal&&machine.identifier==='water_purifier'?Number.isFinite(g[key]):Number.isInteger(g[key]))||g[key]<(key==='maxPower'?0:-10000)||g[key]>100000))throw Error('装配目标或限制无效。');
     if(g.primary==='outcome'&&g.preferred!=null&&(g.preferred<0||machine.identifier==='security_alarm'&&g.preferred>100))throw Error('产出目标不能为负，警报系统的目标上限为 100%。');
     if(g.requirements!=null&&!Array.isArray(g.requirements))throw Error('必选模组设置无效。');
     const seen=new Set();for(const r of g.requirements||[]){if(!r||typeof r.identifier!=='string'||seen.has(r.identifier)||!Number.isInteger(r.count)||r.count<0||r.count>128||typeof r.exact!=='boolean')throw Error('必选模组数量或种类无效。');seen.add(r.identifier);}
@@ -370,7 +419,15 @@
     const counts=new Map();for(const pl of placements){const id=pieces.get(pl.key)?.identifier;counts.set(id,(counts.get(id)||0)+1);}
     return (g.requirements||[]).reduce((sum,r)=>sum+(r.exact?Math.abs(r.count-(counts.get(r.identifier)||0)):Math.max(0,r.count-(counts.get(r.identifier)||0))),0);
   }
-  const statDeficit=(e,g)=>Math.max(0,(g.minQuality??-10000)-e.quality)+Math.max(0,(g.minPerformance??-10000)-e.performance)+Math.max(0,e.power-(g.maxPower??2147483647));
+  function statDeficit(e,g) {
+    let missing=0;
+    for(const [name,value] of [['Performance',e.performance],['Quality',e.quality],['Efficiency',e.efficiency]]){
+      if(g['min'+name]!=null)missing+=Math.max(0,g['min'+name]-value);
+      if(g['max'+name]!=null)missing+=Math.max(0,value-g['max'+name]);
+    }
+    if(g.maxPower!=null)missing+=e.power==null?Infinity:Math.max(0,e.power-g.maxPower);
+    return missing;
+  }
   function availablePieces(snapshot,machine,locks=[],borrow=false) {
     const locked=new Set(locks);
     const unsupported=new Set(snapshot.machines.filter(m=>m.error).map(m=>m.key));

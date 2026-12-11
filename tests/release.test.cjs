@@ -26,9 +26,9 @@ for (const page of actual.filter(f=>f.endsWith('.html'))) {
  }
 }
 assert(html.includes('name="description"'));
-assert(html.includes('正式版 VERSION 100 · Build 26284217'));
+assert(html.includes('1.0.1 Rev5 · Build 27316719'));
 assert(html.includes('id="fixer-tier"'));
-assert(fs.readFileSync(path.join(dist,'assembler.html'),'utf8').includes('支持正式版 VERSION 100 的12类机器'));
+assert(fs.readFileSync(path.join(dist,'assembler.html'),'utf8').includes('101-Rev5 支持 14 类原版机器'));
 assert(fs.readFileSync(path.join(dist,'guides.html'),'utf8').includes('正式版更正')); 
 assert(html.includes('id="feedback-dialog"'));
 assert(fs.readFileSync(path.join(dist,'assets/feedback.js'),'utf8').includes('id="feedback-form"'));
