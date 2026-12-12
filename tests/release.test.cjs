@@ -19,11 +19,22 @@ for (const page of actual.filter(f=>f.endsWith('.html'))) {
  const pageHtml=fs.readFileSync(path.join(dist,page),'utf8');
  for (const [,attribute,ref] of pageHtml.matchAll(/(src|href)="([^"]+)"/g)) {
   if(attribute==='href'&&ref.startsWith('https://'))continue;
+  if(attribute==='src' && /^steam-news(?:-\d+)?\.html$/.test(page) &&
+    /^https:\/\/clan\.fastly\.steamstatic\.com\/images\/[0-9]+\/[0-9a-f]{40}\.(?:png|gif|jpe?g|webp)$/i.test(ref)) continue;
   if (ref.startsWith('#')) {assert(pageHtml.includes(`id="${ref.slice(1)}"`), `Missing anchor ${ref}`);continue;}
   if (ref === './') continue;
   assert(!/^(?:https?:|\/|data:)/.test(ref), `Resource must work under a repository subpath: ${ref}`);
   assert(fs.existsSync(path.join(dist, ref.split(/[?#]/)[0])), `Missing resource ${ref}`);
  }
+}
+const archive=JSON.parse(fs.readFileSync(path.join(dist,'steam-news.json'),'utf8'));
+assert.equal(archive.appId,4348910);
+assert.equal(archive.clanId,'46226174');
+assert(archive.items.length>0);
+assert(actual.includes('steam-news.html'));
+for(const item of archive.items) {
+  assert.equal(typeof item.id,'string');
+  assert(actual.includes('steam-news-'+item.id+'.html'));
 }
 assert(html.includes('name="description"'));
 assert(html.includes('1.0.1 Rev5 · Build 27316719'));

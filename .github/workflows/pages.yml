@@ -18,8 +18,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Restore current official news on a repeat deployment
+        if: github.ref == 'refs/heads/main' && vars.STEAM_NEWS_RELEASE == github.sha
+        env:
+          STEAM_NEWS_RELEASE: ${{ vars.STEAM_NEWS_RELEASE }}
+        run: python3 -B scripts/news/sync.py --production --full
       - name: Check rules and release files
         run: |
+          python3 -B scripts/news/sync.py --verify
+          python3 -B tests/steam_news_sync_test.py
+          python3 -B tests/steam_news_markup_test.py
+          python3 -B tests/steam_news_render_test.py
           node tests/model.test.cjs
           node tests/fixer-tiers.test.cjs
           node tests/assembler-formal.test.cjs

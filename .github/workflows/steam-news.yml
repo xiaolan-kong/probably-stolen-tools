@@ -1,0 +1,95 @@
+name: Refresh Steam announcements
+
+# Inactive unless the repository owner pins the exact, manually published main SHA.
+on:
+  schedule:
+    - cron: '17 0 * * *'
+    - cron: '17 1-23 * * *'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Recheck all historical announcements
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ (vars.STEAM_NEWS_RELEASE == github.sha && github.ref == 'refs/heads/main') && 'github-pages' || 'steam-news-inactive' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'xiaolan-kong/probably-stolen-tools' && github.ref == 'refs/heads/main' && vars.STEAM_NEWS_RELEASE == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify approved site and offline sync invariants
+        run: |
+          node tests/release.test.cjs
+          python3 -B tests/steam_news_sync_test.py
+      - name: Import official news using the deployed snapshot
+        id: sync
+        env:
+          STEAM_NEWS_RELEASE: ${{ vars.STEAM_NEWS_RELEASE }}
+          FULL_HISTORY: ${{ github.event.schedule == '17 0 * * *' || inputs.full }}
+        run: |
+          if [[ "$FULL_HISTORY" == true ]]; then
+            python3 -B scripts/news/sync.py --production --full
+          else
+            python3 -B scripts/news/sync.py --production
+          fi
+      - name: Verify updated pages and all release hashes
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          PAGES_OWNER: ${{ github.repository_owner }}
+        run: |
+          python3 -B scripts/news/sync.py --verify
+          python3 -B tests/steam_news_markup_test.py
+          python3 -B tests/steam_news_render_test.py
+          node tests/guides.test.cjs
+          node tests/release.test.cjs
+          node tests/feedback-origin.test.cjs
+      - name: Retain the exact manifest for this deployment
+        if: steps.sync.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: steam-news-manifest-${{ github.run_attempt }}
+          path: release-manifest.json
+          if-no-files-found: error
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.sync.outputs.changed == 'true'
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == 'true' && github.ref == 'refs/heads/main' && vars.STEAM_NEWS_RELEASE == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check that main is still the approved release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          test "$main_sha" = "$GITHUB_SHA"
+      - name: Deploy the checked announcement update
+        id: deployment
+        uses: actions/deploy-pages@v4

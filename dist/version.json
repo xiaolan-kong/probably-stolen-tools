@@ -1,5 +1,5 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "rules": "VERSION 101-Rev5 / Build 27316719",
   "checkedDate": "2026-12-12",
   "feedback": "connected",
@@ -8,6 +8,10 @@
   "assemblerSourceTag": "v2.7.0",
   "assemblerSourceCommit": "0cb0c3d87c4db565876d67c2169141f0b9f26216",
   "assemblerScope": "14 vanilla machines; explicit ModuleUpgrade 2.1.0 stacks; runtime-only goals and Mod patches excluded",
+  "steamNews": {
+    "appId": 4348910,
+    "page": "steam-news.html"
+  },
   "guides": [
     "crime-cleanup",
     "crime-visual",

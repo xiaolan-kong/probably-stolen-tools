@@ -21,7 +21,12 @@
   document.querySelector('.site-header a[aria-current=page]')?.addEventListener('click',event=>event.preventDefault());
   let pictures = [], pending = null;
   const submit=$('feedback-form').querySelector('[type=submit]');
-  if(feedbackBase){
+  const loaded=typeof feedbackRequest==='function' && typeof feedbackBase==='string' && !!window.PS_FEEDBACK;
+  if(!loaded){
+    document.querySelector('.feedback-notice').textContent='反馈组件加载不完整，暂时无法发送。请保存好问题描述，刷新页面后再试。';
+    submit.disabled=true;
+    submit.textContent='暂时无法提交';
+  } else if(feedbackBase){
     document.querySelector('.feedback-notice').textContent='仅在提交时发送你填写的文字、图片和勾选的附带信息。截图请避开账号、密码等私人内容。';
     submit.textContent='提交反馈';
   } else {
@@ -32,7 +37,8 @@
   function context() {
     if (guide) return [document.title, location.pathname].join('\n');
     if(window.assemblerFeedbackContext)return window.assemblerFeedbackContext();
-    return ['深空当铺工具站 · 犯罪规则：正式版 VERSION 100 / Build 26284217', '当前填写（未必已生成）：', describeDraft(draft()),
+    const version=document.querySelector('.game-version strong')?.textContent.trim() || '';
+    return ['深空当铺工具站 · 犯罪规则 '+version, '当前填写（未必已生成）：', describeDraft(draft()),
       generated ? `方案状态：${isStale() ? '已过期，输入已修改' : '与输入一致'}\n生成方案时的输入：\n${describeDraft(generated.draft)}\n当前查看：${$('result-title').textContent}\n${$('actions').innerText}` : '方案状态：尚未生成'
     ].join('\n');
   }
@@ -112,6 +118,7 @@
     if (!$('feedback-message').value.trim()) {
       $('feedback-message').setCustomValidity('请写下问题或建议。'); $('feedback-message').reportValidity(); return;
     }
+    if(!loaded)return;
     if(!feedbackBase){$('feedback-status').textContent = `内容已检查，包含 ${pictures.length} 张截图。尚未发送：需要先接通反馈后台。`;return;}
     if(!pending)pending={id:crypto.randomUUID(),token:Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')};
     const body=new FormData();

@@ -1,5 +1,6 @@
 'use strict';
 (() => {
+  if (typeof feedbackRequest !== 'function') return;
   const page = document.currentScript.dataset.page;
   // Count production page loads only; never include URL, receipt token or form values.
   if (location.origin !== 'https://xiaolan-kong.github.io' || !['calculator','assembler','feedback','guides'].includes(page)) return;

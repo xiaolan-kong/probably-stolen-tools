@@ -1,12 +1,12 @@
 # 深空当铺工具站
 
-网站版本 `v0.5.0`，适配正式版 `101-Rev5 / Build 27316719`。网页使用 Module Assembler `v2.7.0` 规划核心，支持 14 类原版机器。犯罪金额计算器、服务方案比较、逐日安排、准确声望、分类罪行与当天追加额度。无需安装依赖或登录；计算在浏览器完成，主题偏好保存在本机。
+网站版本 `v0.6.0`，适配正式版 `101-Rev5 / Build 27316719`。网页使用 Module Assembler `v2.7.0` 规划核心，支持 14 类原版机器。犯罪金额计算器、服务方案比较、逐日安排、准确声望、分类罪行与当天追加额度。无需安装依赖或登录；计算在浏览器完成，主题偏好保存在本机。
 
 文字＋图片反馈已接通 Supabase，玩家免登录提交，用私有查询链接查看处理结果；管理员在 `admin.html` 登录、查看、回复。模块组装器支持真实存档、单机与联合装配、共享锁定、按步骤装配指导和实时最佳方案。
 
 ## 发布到 GitHub Pages
 
-正式站点：https://xiaolan-kong.github.io/probably-stolen-tools/ 。仓库 `xiaolan-kong/probably-stolen-tools`，发布分支 `main`；本包为 v0.5.0 发布载荷。以 GitHub Actions 成功与公开资源核验为上线依据。
+正式站点：https://xiaolan-kong.github.io/probably-stolen-tools/ 。仓库 `xiaolan-kong/probably-stolen-tools`，发布分支 `main`；本包为 v0.6.0 本地候选。以 GitHub Actions 成功与公开资源核验为上线依据。
 
 1. 确认公开发布后，将本文件夹内容上传到目标 GitHub 仓库；不要上传整个素材文件夹、本机研究证据、截图、存档或游戏程序。
 2. 仓库 **Settings → Pages → Source** 选择 **GitHub Actions**。
@@ -15,13 +15,48 @@
 5. 在 **Actions → Publish GitHub Pages → Run workflow**，选择 `main` 后手动运行。工作流会检查反馈接口是否允许该 GitHub Pages Origin，配置遗漏时阻止部署。
 6. 检查 `check` 和 `deploy` 都成功，再打开部署输出的网址。网址形式为 `https://<账号>.github.io/probably-stolen-tools/`，实际值以 GitHub 返回为准。
 
-工作流只允许手动触发，推送文件不会自动发布。先通过规则与发布文件检查，再上传 `dist` 并部署。网页所有资源使用相对路径，可放在项目子目录，没有外部字体、CDN或第三方统计服务。
+整站工作流只接受手动触发。推送代码不会直接发布。站内资源使用相对路径，可放在项目子目录。公告正文、搜索和页面由本站静态提供，配图按需从 Steam 图片域名加载，不加载外部字体、跟踪脚本或视频播放器。
+
+## Steam 官方公告
+
+攻略首页展示最近三篇。[官方公告列表](dist/steam-news.html)每页八篇，可搜索中英文标题、正文和版本号。年份按北京时间计算。详情地址为 `steam-news-<公告 ID>.html`，英文版可加 `#en`。列表用网址参数保留关键词、类型、年份及页码。详情页用当前标签页的会话存储恢复列表，禁用存储时仍能用浏览器后退。列表和详情共用攻略访问统计，反馈勾选后只附标题和页面路径。
+
+### 在开发目录同步
+
+只需要 Python 3.10 或更高版本的标准库。命令从网站开发根目录运行。带 `release-manifest.json` 的已打包目录只做离线核验。首次同步自动回查所有公开历史。
+
+```text
+python -B scripts/news/sync.py --full
+python -B scripts/news/sync.py
+python -B scripts/news/sync.py --render
+python -B scripts/news/sync.py --verify
+```
+
+依次用于全量复核、检查近期变动、用已有数据重新生成页面、离线比对页面及存档。日常检查读取最近 12 篇的两种语言，并与官方新闻源对照。遇到新增、窗口错位或英文修订就全量复核。旧文补充中文等变化由每日全量检查兜底。
+
+- 数据来自 [Steam 新闻接口](https://partner.steamgames.com/doc/webapi/ISteamNews)、游戏官方社区的中英文活动分页和 [Steam 新闻中心](https://store.steampowered.com/news/app/4348910?l=schinese)。校验游戏 4348910、官方社区 46226174（SteamID 103582791475747582）、公开状态、`steam_community_announcements` 和 feed 类型 1。作者昵称与标题关键词不能单独证明来源。类型只用于筛选，无法确定的内容归入“其他公告”。
+- `dist/steam-news.json` 保留原始标题和正文。每条的 `id` 是公告 ID，`event` 用于打开 Steam，`feedId` 用于交叉核对。三个 ID 均为十进制字符串。编辑不改变站内地址。同步不使用玩家存档、账号、登录 Cookie、付费服务或翻译 API。
+- 简体中文以 Steam 返回的语言标记 6 为准。缺中文则找 `scripts/news/translations.json` 中以公告 ID 建立的译文。条目包含 `title`、`body` 以及 `sourceSHA256`。指纹对英文标题、一个 LF 和原始正文拼接后的 UTF-8 字节计算 SHA-256。英文修订后旧译自动停用，未补译时直接显示官方原文。官方中文发布后优先显示。新增人工译文后在开发目录运行 `--render`、`--verify`，随下一次人工审核的版本发布。
+- 正文经白名单转换，视频保留为外链。配图直接使用 Steam CDN，浏览器不发送来源页。断图时仍可阅读并访问 Steam。公告和图片的权利归原作者。请遵守 [Steam Web API 条款](https://steamcommunity.com/dev/apiterms) 和 [Steam 订户协议](https://store.steampowered.com/subscriber_agreement/)。本站用于玩家个人查阅，标明来源、翻译和非官方身份，不保证数据持续可用。公开接口可读并不表示获得了对所有第三方素材的独立转载或改编授权。
+
+### 线上更新的启停与核对
+
+1. 每次新版本打包前从开发目录运行全量同步并与已公开的公告对照，避免回退线上新增记录。经授权后先按上文手动发布完整网站并核验公开内容。**仅生成这份候选不会启动同步。**
+2. 经单独确认后，在仓库 Settings → Secrets and variables → Actions → Variables 设置 `STEAM_NEWS_RELEASE`，值是刚刚手动发布并核验的 `main` 提交的完整 40 位 SHA。无需配置 Steam 密钥或仓库写入凭证。删除变量可暂停，新的 `main` 提交也会使旧授权失效。发布下一版后需要重新绑定。
+3. 在 Actions → Refresh Steam announcements 可手动运行，默认全量。计划为每小时第 17 分检查一次，每天北京时间 08:17 全量复查。任务由 GitHub 执行，不依赖个人电脑。实际运行可能延迟。公开仓库连续 60 天无活动时 GitHub 会[暂停定时工作流](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)，可在 Actions 重新启用。
+4. 自动流程与人工发布共用 `github-pages` 并发组。先校验已批准提交及其 `release-manifest.json`，再读取已部署的公告快照并核对站点基线、内容哈希、时序和既有 ID。只有公告 JSON、公告列表和详情、攻略首页的公告区域以及对应清单哈希允许改变。部署前再检查 `main` 指向。已绑定提交若手动重发，也会先恢复已上线的公告并全量复查。
+5. 无内容变化时自动流程不部署、不提交。有变化时在临时运行目录生成完整的 Pages 静态包，通过校验后部署，并单独保留清单制品。仓库保留人工批准的原始快照，自动流程不会向仓库写回。核验自动更新后的公开文件时使用对应 Actions 运行的清单。GitHub Pages 上传会略过空的 `.nojekyll`。
+6. 公告页“最近同步”显示上一次实际写入内容的北京时间。每次成功检查的时间、数量和变更 ID 见 Actions 日志，失败步骤输出异常。接口限流、超时会有限重试。空响应、来源冲突、旧文或已存在的官方中文消失、清单不符时保留上一次成功的数据。确有撤稿时先与 Steam 复核，再由维护者处理，避免接口故障造成误删。
 
 ## 检查与更新
 
-在仓库根目录用 Node.js 24 运行：
+在发布包根目录使用 Python 和 Node.js 24 运行以下检查。
 
 ```text
+python -B scripts/news/sync.py --verify
+python -B tests/steam_news_sync_test.py
+python -B tests/steam_news_markup_test.py
+python -B tests/steam_news_render_test.py
 node tests/model.test.cjs
 node tests/fixer-tiers.test.cjs
 node tests/assembler-formal.test.cjs
@@ -68,7 +103,7 @@ node tests/release.test.cjs
 
 反馈初期限额：每条3000字、最多3张图片（每张5 MB），全站滚动24小时最多30条，总图片预留750 MiB。免费项目连续7天低活跃可能暂停，需要站主在 Supabase 恢复；没有付费升级或自动保活。后台会话保留在当前页面内存，刷新后需重新登录。没有邮件通知、追加消息或公开反馈列表。
 
-历史版本已验证过云端提交、图片读取、管理员回复、刷新查询及权限拒绝。本地 v0.5.0 候选以模拟反馈响应验证表单与返回导航。大陆各节点访问／上传不作保证。Supabase 架构在 `backend/supabase`，这些文件不属于 Pages 上传的 `dist`。
+历史版本已验证过云端提交、图片读取、管理员回复、刷新查询及权限拒绝。本地 v0.6.0 候选以模拟反馈响应验证表单与返回导航。大陆各节点访问／上传不作保证。Supabase 架构在 `backend/supabase`，这些文件不属于 Pages 上传的 `dist`。
 
 ## 访问统计
 
@@ -78,7 +113,7 @@ node tests/release.test.cjs
 
 ## 攻略板块
 
-攻略目录 `guides.html` 按阅读目的分为“技术文章”和“几图流”。`guide-return-customers.html` 保留八节机制解释，四张表格图转为HTML表格，示意图最大440px、检测截图220px并排。`guide-water-recipes.html` 独立提供四套配方、底水要求和原图查看／保存；两页互相链接。保留旧文章地址和方案锚点，已分享链接仍可到达对应入口。正文沿用作者小黑盒发表版（193981053），配图保留本地原图；目录及两页均以醒目提示撤回其作为正式版上层区回头客玩法的推荐，标为Demo历史资料。
+攻略目录 `guides.html` 按阅读目的分为“技术文章”“一图流／几图流”和“官方公告”。`guide-return-customers.html` 保留八节机制解释，四张表格图转为HTML表格，示意图最大440px、检测截图220px并排。`guide-water-recipes.html` 独立提供四套配方、底水要求和原图查看／保存；两页互相链接。保留旧文章地址和方案锚点，已分享链接仍可到达对应入口。正文沿用作者小黑盒发表版（193981053），配图保留本地原图；目录及两页均以醒目提示撤回其作为正式版上层区回头客玩法的推荐，标为Demo历史资料。
 
 正式版犯罪清理、水商说明及两张可下载的一图流已同步本轮规则。犯罪表格与图片列明调查速度和起始条件，水商正文列明净水质量加成对应的纯度上限。历史调查重置路径仍标注 Build 26337366。攻略目录和所有文章接入 guides 类别统计；不会自动抓取后续小黑盒修改。
 

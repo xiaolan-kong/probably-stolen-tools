@@ -8,6 +8,7 @@ for(const page of ['calculator','assembler','feedback','guides']){
 for(const origin of ['null','http://localhost:8765','http://127.0.0.1:8765','https://example.com'])assert.equal(check(origin,'calculator').length,0);
 assert.equal(check('https://xiaolan-kong.github.io','admin').length,0);
 vm.runInNewContext(script,{location:{origin:'https://xiaolan-kong.github.io'},document:{currentScript:{dataset:{page:'calculator'}}},feedbackRequest:()=>Promise.reject(Error('offline'))});
+assert.doesNotThrow(()=>vm.runInNewContext(script,{location:{origin:'https://xiaolan-kong.github.io'},document:{currentScript:{dataset:{page:'guides'}}}}));
 assert(!/cookie|referrer|location\.(href|search|hash)|querySelector|userAgent/.test(script));
 for(const page of ['calculator','assembler','feedback','guides']){
  assert.equal(check('https://xiaolan-kong.github.io',page,{getItem:key=>{assert.equal(key,'ps-tools-admin-pv-until');return String(Date.now()+60000);}}).length,0);
@@ -17,7 +18,9 @@ for(const page of ['calculator','assembler','feedback','guides']){
 console.log('PASS: production-only PV; fixed page payload; no credential, URL, form or visitor identifier; failure is nonblocking.');
 
 // Every public tool must wire the tracker; adding a whitelist entry alone is insufficient.
-for(const [file,page] of [['index.html','calculator'],['assembler.html','assembler'],['feedback.html','feedback'],...['guides.html','guide-return-customers.html','guide-water-recipes.html','guide-crime-cleanup.html','guide-water-formal.html','guide-crime-visual.html'].map(file=>[file,'guides'])]){
+const newsPages=fs.readdirSync(path.join(__dirname,'../dist')).filter(name=>/^steam-news(?:-\d+)?\.html$/.test(name));
+assert(newsPages.includes('steam-news.html') && newsPages.length>1);
+for(const [file,page] of [['index.html','calculator'],['assembler.html','assembler'],['feedback.html','feedback'],...[...newsPages,'guides.html','guide-return-customers.html','guide-water-recipes.html','guide-crime-cleanup.html','guide-water-formal.html','guide-crime-visual.html'].map(file=>[file,'guides'])]){
  const html=fs.readFileSync(path.join(__dirname,'../dist',file),'utf8');
  assert.match(html,new RegExp('<script[^>]+src="assets/analytics\\.js[^" ]*"[^>]+data-page="'+page+'"'));
  assert(html.indexOf('assets/feedback-common.js')<html.indexOf('assets/analytics.js'));
