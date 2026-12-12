@@ -4,12 +4,23 @@ const path = require('node:path');
 const vm = require('node:vm');
 const dist = path.join(__dirname, '../dist');
 const script = fs.readFileSync(path.join(dist, 'assets/guides.js'), 'utf8');
-for (const mobile of [false, true]) {
-  const contents = {open:true};
-  vm.runInNewContext(script, {document:{addEventListener:(_,fn)=>fn(),querySelector:()=>contents},window:{matchMedia:()=>({matches:mobile})}});
-  assert.equal(contents.open, !mobile);
+// Exercise the distributed markup, including both languages. Real compact and
+// desktop breakpoints, scrolling and keyboard operation run in reading-browser.test.cjs.
+vm.runInNewContext(script, {document:{querySelector:()=>null}});
+let directories=0;
+for(const name of fs.readdirSync(dist).filter(n=>/^(?:guide-.*|steam-news-\d+)\.html$/.test(n))) {
+ const html=fs.readFileSync(path.join(dist,name),'utf8');
+ const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
+ assert.match(html,/<script defer src="assets\/guides\.js(?:\?[^"]*)?"><\/script>/,name+' reader');
+ for(const [,nav] of html.matchAll(/<aside class="article-sidebar"><details open><summary>[^<]+<\/summary><nav[^>]*>(.*?)<\/nav>/gs)) {
+   directories++;
+   const targets=[...nav.matchAll(/href="#([^"]+)"/g)].map(m=>m[1]);
+   assert(targets.length>=2,name+' meaningful chapter list');
+   assert.equal(new Set(targets).size,targets.length,name+' unique chapters');
+   for (const id of targets) assert(ids.has(id),name+' missing '+id);
+ }
 }
-vm.runInNewContext(script, {document:{addEventListener:(_,fn)=>fn(),querySelector:()=>null}});
+assert(directories>=3,'Technical guides include chapter navigation.');
 const article = fs.readFileSync(path.join(dist, 'guide-return-customers.html'), 'utf8');
 const gallery = fs.readFileSync(path.join(dist, 'guide-water-recipes.html'), 'utf8');
 const directory = fs.readFileSync(path.join(dist, 'guides.html'), 'utf8');
@@ -30,7 +41,7 @@ for (const page of ['index.html','assembler.html','guides.html','guide-return-cu
 }
 assert(article.includes('https://www.xiaoheihe.cn/app/bbs/link/193981053'));
 assert(!/imgheybox|看评论区/.test(article));
-console.log('PASS: separate article/image guides, eight chapters, four native tables, reciprocal links, preserved anchors and mobile TOC.');
+console.log('PASS: separate article/image guides, eight chapters, four native tables, reciprocal links, preserved anchors and chapter targets.');
 
 // Follow real local links, including cross-page fragments and the preserved historical anchors.
 const guidePages=['guides.html','guide-return-customers.html','guide-water-recipes.html','guide-crime-cleanup.html','guide-water-formal.html','guide-crime-visual.html'];

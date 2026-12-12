@@ -18,7 +18,7 @@
 .news-topic { color:var(--accent-text); background:var(--accent-soft) }
 
 /* Archive */
-.news-index,.news-detail { max-width:1140px }
+.news-index { max-width:1140px }
 .news-index .news-heading { padding:10px 0 26px; align-items:center }
 .news-heading h1 { font-size:clamp(29px,4vw,42px); margin:8px 0 }
 .news-heading .eyebrow,.news-heading p { color:var(--muted); font-size:14px; margin:0 }
@@ -77,12 +77,14 @@
 .news-prose { padding:clamp(18px,3vw,36px); border:1px solid var(--line); background:var(--paper); box-shadow:var(--shadow) }
 .news-prose>:first-child { margin-top:0 }
 .news-prose>:last-child { margin-bottom:0 }
-.news-prose :is(h2,h3,h4,h5,h6) { margin:1.4em 0 .7em; line-height:1.5; color:var(--ink); scroll-margin-top:24px }
+.news-prose :is(h2,h3,h4,h5,h6) { margin:1.4em 0 .7em; line-height:1.5; color:var(--ink); scroll-margin-top:0 }
 .news-prose h2 { font-size:24px; border-bottom:1px solid var(--line); padding-bottom:.45em }
 .news-prose h3 { font-size:21px }
 .news-prose h4,.news-prose h5,.news-prose h6 { font-size:18px; border-left:4px solid var(--pixel-gold); padding-left:.7em }
 .news-prose img { display:block; max-width:100%; height:auto; margin:1.2em auto }
 .news-image { display:block; cursor:zoom-in }
+/* Reserve space while the Steam animations load, then use their actual proportions. */
+.news-image img[src$=".gif" i] { width:min(100%,800px); aspect-ratio:auto 16 / 9 }
 .news-prose li::marker { color:var(--accent) }
 .news-prose li { margin-bottom:.55em }
 .news-prose li p { margin:0 0 .35em }
@@ -118,7 +120,6 @@
   .news-preview h2 { font-size:17px }
   .news-heading .guide-cat { width:60px; height:60px; margin:0 }
   .news-heading p,.news-heading .eyebrow { font-size:12px }
-  .news-detail .article-sidebar { max-height:none; overflow:visible }
   .news-byline { margin-top:0 }
   .news-tools { grid-template-columns:1fr auto; gap:10px; margin-top:18px }
   #news-search { grid-column:1/-1 }

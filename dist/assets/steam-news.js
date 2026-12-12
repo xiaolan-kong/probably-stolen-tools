@@ -120,13 +120,13 @@
   function initDetail() {
     const editions = [...document.querySelectorAll('.news-edition')];
     const buttons = document.querySelectorAll('[data-show]');
-    const mobile = matchMedia('(max-width:760px)');
     function displayLanguage(value) {
       for (const section of editions) {
         section.hidden = section.dataset.edition !== value;
         if (!section.hidden) document.title = section.querySelector('h1').textContent + ' · 深空当铺工具站';
       }
       for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.show === value));
+      byId('main').dispatchEvent(new Event('editionchange'));
     }
     function fromHash() {
       const en = /^#en(?:-|$)/.test(location.hash);
@@ -142,12 +142,6 @@
         displayLanguage(value);
       });
       window.addEventListener('hashchange', fromHash);
-    }
-    for (const directory of document.querySelectorAll('.article-sidebar details')) {
-      directory.open = !mobile.matches;
-      directory.addEventListener('click', event => {
-        if (mobile.matches && event.target.closest('a') && !event.ctrlKey && !event.metaKey) directory.open = false;
-      });
     }
     fromHash();
     try {
