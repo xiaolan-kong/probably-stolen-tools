@@ -4,4 +4,5 @@ Deno.serve(createHandler({
   key: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
   origins: (Deno.env.get('FEEDBACK_ALLOWED_ORIGINS') || '').split(',').map(x => x.trim()).filter(Boolean),
   adminIds: (Deno.env.get('FEEDBACK_ADMIN_IDS') || '').split(',').map(x => x.trim()).filter(Boolean),
+  questionDailyLimit: Deno.env.get('QUESTION_DAILY_LIMIT'),
 }));

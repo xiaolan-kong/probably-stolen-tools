@@ -20,7 +20,7 @@ console.log('PASS: production-only PV; fixed page payload; no credential, URL, f
 // Every public tool must wire the tracker; adding a whitelist entry alone is insufficient.
 const newsPages=fs.readdirSync(path.join(__dirname,'../dist')).filter(name=>/^steam-news(?:-\d+)?\.html$/.test(name));
 assert(newsPages.includes('steam-news.html') && newsPages.length>1);
-for(const [file,page] of [['index.html','calculator'],['assembler.html','assembler'],['feedback.html','feedback'],...[...newsPages,'guides.html','guide-return-customers.html','guide-water-recipes.html','guide-crime-cleanup.html','guide-water-formal.html','guide-crime-visual.html'].map(file=>[file,'guides'])]){
+for(const [file,page] of [['index.html','calculator'],['assembler.html','assembler'],['feedback.html','feedback'],...[...newsPages,'items.html','questions.html','mechanics.html','guides.html','guide-return-customers.html','guide-water-recipes.html','guide-crime-cleanup.html','guide-water-formal.html','guide-crime-visual.html'].map(file=>[file,'guides'])]){
  const html=fs.readFileSync(path.join(__dirname,'../dist',file),'utf8');
  assert.match(html,new RegExp('<script[^>]+src="assets/analytics\\.js[^" ]*"[^>]+data-page="'+page+'"'));
  assert(html.indexOf('assets/feedback-common.js')<html.indexOf('assets/analytics.js'));

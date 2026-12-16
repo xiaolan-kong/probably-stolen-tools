@@ -1,1 +1,56 @@
 .feedback-page{max-width:1100px;padding-top:32px;padding-bottom:48px}.feedback-card{margin-top:22px;padding:28px;background:var(--paper);border:1px solid var(--line);border-radius:14px}.feedback-card h1{font-size:28px}.feedback-card p{white-space:pre-wrap;overflow-wrap:anywhere}.feedback-card h3{font-size:16px;margin:20px 0 6px}.feedback-card label{margin-top:16px}.feedback-card .primary{margin-top:18px}.feedback-actions{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}.feedback-actions button{border:1px solid var(--line);border-radius:7px;padding:8px 14px;min-height:44px}.feedback-actions .primary{margin:0}.ticket-images{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}.ticket-images img{max-width:100%;max-height:260px;object-fit:contain;border-radius:6px}.admin-columns{display:grid;grid-template-columns:310px minmax(0,1fr);gap:24px}.ticket-row{display:block;width:100%;text-align:left;border-bottom:1px solid var(--line);padding:14px 8px}.ticket-row:hover,.ticket-row:focus-visible{background:var(--accent-soft)}.ticket-row span{display:block;font-size:14px;color:var(--text);overflow-wrap:anywhere}#admin-login{max-width:420px}#feedback-status a{text-decoration:underline;text-underline-offset:3px}button:disabled{opacity:.55;cursor:default}@media(max-width:650px){.feedback-card{padding:20px 16px}.admin-columns{grid-template-columns:1fr}.ticket-images{grid-template-columns:1fr 1fr}}
+
+/* Keep the two inboxes separate. The public feedback and receipt pages share this file. */
+#admin-brand,.question-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#admin-brand{margin-bottom:16px}
+#admin-switch{padding-bottom:18px;border-bottom:2px solid var(--line)}
+#admin-switch button[aria-pressed=true],#question-confirm{background:var(--button);color:var(--button-text)}
+#admin-logout{margin-left:auto}
+#question-panel{overflow-wrap:anywhere}
+#question-panel h2,#question-panel h3{margin:0 0 8px}
+#question-panel p{margin:6px 0}
+#question-panel p:empty{display:none}
+#question-panel .feedback-actions{align-items:center}
+#question-panel .question-bar{gap:6px}
+#question-panel .question-bar .feedback-actions{margin:0}
+#question-panel .question-bar label{margin:0}
+#question-scope{width:auto;flex:1}
+#question-panel .admin-columns{margin-top:18px;grid-template-columns:minmax(225px,30%) minmax(0,1fr);align-items:start}
+#question-panel :is(#question-count,#question-scope-note,.question-meta,.question-bar p){font-size:14px;color:var(--text)}
+#question-queue,#question-editor{min-width:0;scroll-margin-top:14px}
+#question-list{max-height:68vh;overflow:auto}
+#question-list button{display:block;text-align:left;width:100%;padding:12px;border-bottom:1px solid var(--line);border-left:4px solid transparent}
+#question-list button:hover,#question-list button[aria-current]{background:var(--accent-soft)}
+#question-list button:focus-visible{outline-offset:-3px}
+#question-list button[aria-current]{border-left-color:var(--accent)}
+#question-list span{display:block;color:var(--text);font-size:13px}
+#question-status,.question-message,#question-preview-content{padding:12px;background:var(--accent-soft);border-left:4px solid var(--accent)}
+#question-detail summary{padding:8px 0;font-weight:650;color:var(--accent-text)}
+#question-detail h4{margin:12px 0 0;border-top:1px solid var(--line);padding-top:8px}
+#question-panel .question-private{padding:8px 12px;color:var(--warning);background:var(--warning-bg);font-size:14px}
+#question-form{padding-top:16px;border-top:2px solid var(--line)}
+.question-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#question-form .question-fields label{margin-top:0}
+#question-hint{font-size:14px;color:var(--text)}
+#question-error{color:var(--warning)}
+#question-panel .primary{width:auto;margin:0;min-height:46px;font-size:16px}
+#question-preview{max-width:600px;max-height:90vh;padding:22px}
+#question-preview-id{font-size:14px;color:var(--text)}
+#question-preview-content{max-height:42vh;overflow:auto}
+#question-preview .question-check{display:flex;align-items:start;gap:8px}
+#question-checked{flex:none;margin:4px 0}
+#question-preview .feedback-actions{margin-bottom:0}
+@media(max-width:760px){
+ #question-panel .admin-columns{grid-template-columns:minmax(0,1fr);gap:12px}
+ #question-list{max-height:35vh}
+ #question-queue>.feedback-actions{justify-content:space-between}
+}
+@media(max-width:470px){
+ #admin-switch{gap:8px}
+ #admin-switch button,#question-panel .feedback-actions button{padding:8px 10px}
+ #admin-logout{margin-left:0}
+ #question-panel .question-bar .feedback-actions{width:100%;gap:8px}
+ .question-fields{grid-template-columns:1fr}
+ #question-preview{padding:16px}
+ #question-preview .feedback-actions button,#question-panel .primary{width:100%}
+}

@@ -1,1 +1,90 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>反馈后台 · 深空当铺工具站</title><link rel="icon" type="image/png" href="assets/cat-mark.png?v=0.6.1"><link rel="apple-touch-icon" href="assets/cat-mark.png?v=0.6.1"><link rel="stylesheet" href="assets/style.css?v=0.6.1"><link rel="stylesheet" href="assets/feedback-pages.css?v=0.6.1"><script src="assets/theme.js?v=0.6.1"></script><script src="assets/feedback-config.js?v=0.6.1"></script><script defer src="assets/feedback-common.js?v=0.6.1"></script><script defer src="assets/feedback-admin.js?v=0.6.1"></script><link rel="stylesheet" href="assets/pixel-theme.css?v=0.6.1"></head><body><main class="feedback-page"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><img src="assets/cat-mark.png?v=0.6.1" width="48" height="48" alt=""></span><span>深空当铺<span class="brand-sub">玩家工具站</span></span></a><a href="./">← 返回计算器</a><section class="feedback-card"><h1>反馈后台</h1><form id="admin-login"><label for="admin-email">管理员账号</label><input id="admin-email" type="email" autocomplete="username" required><label for="admin-password">密码</label><input id="admin-password" type="password" autocomplete="current-password" required><button class="primary" type="submit">登录</button></form><p id="admin-status" role="status"></p><p id="admin-pv-status" role="status">登录后台后，同一浏览器的工具和攻略访问会在本次登录有效期内免计数；其他设备与无痕窗口不受影响，历史计数不倒扣。</p><section id="admin-workspace" hidden><nav class="feedback-actions" aria-label="使用网站功能"><a href="./" target="_blank" rel="noopener">打开计算器 ↗</a><a href="assembler.html" target="_blank" rel="noopener">打开装配器 ↗</a><a href="guides.html" target="_blank" rel="noopener">阅读攻略 ↗</a></nav><div class="feedback-actions"><button id="reload-list">刷新列表</button><button id="admin-logout">退出登录</button></div><section aria-label="访问统计"><h2>访问统计</h2><p>按北京时间统计近30天页面加载次数（PV），刷新也计数；不统计独立访客，后台与本地预览不计入。未列日期为0；从接入后开始，无历史回填。攻略列汇总目录与所有文章的访问次数。</p><button id="reload-analytics" type="button">刷新统计</button><p id="analytics-status" role="status"></p><div style="overflow:auto"><table><thead><tr><th>日期</th><th>合计</th><th>计算器</th><th>模块组装器</th><th>反馈进度页</th><th>攻略</th></tr></thead><tbody id="analytics-rows"></tbody></table></div></section><div class="admin-columns"><div><div id="ticket-list"></div><div class="feedback-actions"><button id="previous">上一页</button><button id="next">下一页</button></div></div><section><article id="ticket-detail"><p>选择一条反馈查看文字和截图。</p></article><form id="reply-form" hidden><label for="ticket-state">处理状态</label><select id="ticket-state"><option>待处理</option><option>处理中</option><option>已解决</option></select><label for="ticket-reply">回复玩家</label><textarea id="ticket-reply" maxlength="3000" rows="5"></textarea><button class="primary" type="submit">保存状态和回复</button></form></section></div></section></section></main></body></html>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>反馈后台 · 深空当铺工具站</title><link rel="icon" type="image/png" href="assets/cat-mark.png?v=0.7.0"><link rel="apple-touch-icon" href="assets/cat-mark.png?v=0.7.0"><link rel="stylesheet" href="assets/style.css?v=0.7.0"><link rel="stylesheet" href="assets/feedback-pages.css?v=0.7.0"><script src="assets/theme.js?v=0.7.0"></script><script src="assets/feedback-config.js?v=0.7.0"></script><script defer src="assets/feedback-common.js?v=0.7.0"></script><script defer src="assets/feedback-admin.js?v=0.7.0"></script><link rel="stylesheet" href="assets/pixel-theme.css?v=0.7.0"></head>
+<body>
+<main class="feedback-page"><header id="admin-brand"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><img src="assets/cat-mark.png?v=0.7.0" width="48" height="48" alt=""></span><span>深空当铺<span class="brand-sub">玩家工具站</span></span></a><div class="theme-control"><button id="theme" type="button" aria-label="切换深色模式" title="切换深色模式"><svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button><span id="theme-feedback" role="status" hidden></span></div></header>
+<a href="./">← 返回计算器</a>
+<section class="feedback-card"><h1>反馈后台</h1>
+<form id="admin-login">
+<label for="admin-email">管理员账号</label><input id="admin-email" type="email" autocomplete="username" required><label for="admin-password">密码</label><input id="admin-password" type="password" autocomplete="current-password" required><button class="primary" type="submit">登录</button></form>
+<p id="admin-status" role="status"></p>
+<p id="admin-pv-status" role="status">登录后台后，同一浏览器的工具和攻略访问会在本次登录有效期内免计数；其他设备与无痕窗口不受影响，历史计数不倒扣。</p><section id="admin-workspace" hidden>
+<div id="admin-switch" class="feedback-actions" role="group" aria-label="收件箱切换">
+  <button id="admin-feedback" type="button" aria-controls="feedback-panel" aria-pressed="true">普通反馈</button>
+  <button id="admin-questions" type="button" aria-controls="question-panel" aria-pressed="false">问答收件箱</button>
+  <button id="admin-logout" type="button">退出登录</button>
+</div>
+<section id="feedback-panel" aria-labelledby="admin-feedback">
+<nav class="feedback-actions" aria-label="使用网站功能"><a href="./" target="_blank" rel="noopener">打开计算器 ↗</a><a href="assembler.html" target="_blank" rel="noopener">打开装配器 ↗</a><a href="guides.html" target="_blank" rel="noopener">阅读攻略 ↗</a></nav><div class="feedback-actions"><button id="reload-list">刷新列表</button></div>
+<section aria-label="访问统计"><h2>访问统计</h2><p>按北京时间统计近30天页面加载次数（PV），刷新也计数；不统计独立访客，后台与本地预览不计入。未列日期为0；从接入后开始，无历史回填。攻略列汇总目录与所有文章的访问次数。</p><button id="reload-analytics" type="button">刷新统计</button><p id="analytics-status" role="status"></p><div style="overflow:auto"><table><thead><tr><th>日期</th><th>合计</th><th>计算器</th><th>模块组装器</th><th>反馈进度页</th><th>攻略</th></tr></thead><tbody id="analytics-rows"></tbody></table></div></section>
+<div class="admin-columns"><div><div id="ticket-list"></div><div class="feedback-actions"><button id="previous">上一页</button><button id="next">下一页</button></div></div><section><article id="ticket-detail"><p>选择一条反馈查看文字和截图。</p></article><form id="reply-form" hidden><label for="ticket-state">处理状态</label><select id="ticket-state"><option>待处理</option><option>处理中</option><option>已解决</option></select><label for="ticket-reply">回复玩家</label><textarea id="ticket-reply" maxlength="3000" rows="5"></textarea><button class="primary" type="submit">保存状态和回复</button></form></section></div>
+</section>
+<section id="question-panel" aria-labelledby="admin-questions" hidden>
+  <div class="question-bar">
+    <div>
+      <h2>问答收件箱</h2>
+      <p>玩家凭回执查看进度和回复。核验依据仅在后台显示。</p>
+    </div>
+    <div class="feedback-actions">
+      <label for="question-scope">筛选</label>
+      <select id="question-scope">
+        <option value="waiting">待处理</option>
+        <option value="matched">已匹配</option><option value="all">全部问题</option>
+      </select>
+      <button id="question-refresh" type="button">刷新</button>
+    </div>
+  </div>
+  <p id="question-scope-note"></p>
+  <div class="admin-columns">
+    <section id="question-queue" aria-label="问题列表" tabindex="-1">
+      <p id="question-count" role="status"></p>
+      <div id="question-list"></div>
+      <div class="feedback-actions">
+        <button type="button" id="question-previous" disabled>上一页</button>
+        <button type="button" id="question-next" disabled>下一页</button>
+      </div>
+    </section>
+    <section id="question-editor" aria-label="核实与回复" tabindex="-1">
+      <p id="question-status" role="status"></p>
+      <article id="question-detail"></article>
+      <form id="question-form" autocomplete="off" hidden>
+        <h3>人工处理</h3>
+        <div class="question-fields">
+          <div><label for="question-state">下一状态</label><select id="question-state" required></select></div>
+          <div><label for="question-category">分类</label>
+            <select id="question-category" required>
+              <option>待归类</option><option>水务</option><option>机器与模组</option><option>经营交易</option>
+              <option>治安记录</option><option>养殖与水培</option><option>搜寻与收藏</option><option>人物剧情</option>
+              <option>物品图鉴</option><option>其他机制</option><option>网站使用</option>
+            </select>
+          </div>
+        </div>
+        <p id="question-hint"></p>
+        <label for="question-reply">给玩家的回复</label>
+        <textarea id="question-reply" rows="5" maxlength="3000" placeholder="写下核实后的结论，或说明还需哪些游戏内条件。"></textarea>
+        <div id="question-article-wrap" hidden>
+          <label for="question-article">关联本站问答编号（选填）</label>
+          <input id="question-article" type="text" maxlength="96" pattern="[a-z0-9][a-z0-9_\-]*" placeholder="填写与提问版本一致的问答 ID">
+        </div>
+        <label for="question-evidence">核验依据 · 仅后台可见</label>
+        <textarea id="question-evidence" rows="3" maxlength="4000" placeholder="记录版本、核验步骤和仍待确认的条件。"></textarea>
+        <div class="feedback-actions">
+          <button type="submit" class="primary" id="question-review">预览回执</button>
+          <button type="button" id="question-reload">重新读取</button>
+          <button type="button" id="question-back">回到列表 ↑</button>
+        </div>
+        <p id="question-error" role="alert"></p>
+      </form>
+    </section>
+  </div>
+  <dialog id="question-preview" aria-labelledby="question-preview-title">
+    <h2 id="question-preview-title">核对玩家回执</h2>
+    <p id="question-preview-id"></p>
+    <div id="question-preview-content"></div>
+    <label class="question-check"><input type="checkbox" id="question-checked">我已核对问题、状态和回复，确认可向该玩家显示以上内容。</label>
+    <div class="feedback-actions">
+      <button id="question-cancel" type="button" autofocus>返回编辑</button>
+      <button id="question-confirm" type="button" disabled>确认发送回复</button>
+    </div>
+  </dialog>
+</section>
+</section>
+</section></main></body></html>

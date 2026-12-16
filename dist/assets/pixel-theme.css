@@ -121,3 +121,25 @@ footer { margin-top:24px; border-top:3px solid var(--pixel-edge); }
   .execution-guide summary span { flex-basis:100%; margin-left:18px; }
   .input-panel,.result-panel { padding:20px 16px; }
 }
+
+/* Six site destinations and feedback stay available without a horizontal scroll. */
+@media(max-width:1020px){
+  .site-header .header-inner { flex-wrap:wrap; gap:8px 16px; }
+  .site-header nav { order:3; width:100%; justify-content:space-between; gap:8px; }
+  .site-header .theme-control { margin-left:auto; }
+}
+@media(max-width:630px){
+  .site-header .header-inner { position:relative; padding-inline:14px; gap:6px; }
+  .site-header nav { display:grid; grid-template-columns:repeat(3,1fr); gap:0 6px; text-align:center; }
+  .site-header nav a { font-size:14px; min-height:38px; padding:6px 0 3px; }
+  .site-header nav button[data-feedback] { position:absolute; right:72px; top:12px; }
+}
+@media(max-width:360px){
+  .site-header .brand { font-size:16px; gap:6px; }
+  .site-header .brand-sub { letter-spacing:1px; }
+  .site-header nav a { font-size:13px; }
+}
+
+.ps-library-links { display:flex; flex-wrap:wrap; gap:8px 20px; margin:12px 0; }
+.ps-library-links a { font-size:15px; font-weight:600; color:var(--accent-text); line-height:1.7; text-decoration:underline; text-underline-offset:4px; }
+.guide-page>.ps-library-links { max-width:1180px; margin:20px auto 26px; padding-inline:20px; }

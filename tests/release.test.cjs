@@ -45,7 +45,18 @@ assert(html.includes('id="feedback-dialog"'));
 assert(fs.readFileSync(path.join(dist,'assets/feedback.js'),'utf8').includes('id="feedback-form"'));
 assert(html.includes('仅在提交时发送') || fs.readFileSync(path.join(dist,'assets/feedback.js'),'utf8').includes('仅在提交时发送'));
 assert(!/本地 Demo|本地预览|尚未发布|已记入 Notion/.test(html));
-assert(html.includes(`试用版 v${manifest.version}`));
+const local=manifest.kind==='local';
+if(local){
+ assert.match(manifest.sourceHash,/^[a-f0-9]{64}$/);
+ assert.equal(manifest.version,'local-'+manifest.sourceHash.slice(0,12));
+ assert(html.includes('本机开发版 · '+manifest.sourceHash.slice(0,12)));
+ assert(!fs.existsSync(path.join(root,'.github')),'No active workflows in a local candidate');
+ const info=JSON.parse(fs.readFileSync(path.join(dist,'version.json')));
+ for(const k of ['kind','baseVersion','version','gameBuild'])assert.equal(info[k],manifest[k]);
+ assert.equal(info.feedback,'loopback');
+ assert(!actual.some(n=>/^(?:\.local|tools|tests|scripts|docs|knowledge|backend|packaging)\/|\.(?:sqlite|es3|cs|dll|py|log|yml)$/i.test(n)));
+ for(const n of ['items.html','mechanics.html','questions.html'])assert(actual.includes(n));
+}else assert(html.includes(`试用版 v${manifest.version}`));
 const config=fs.readFileSync(path.join(dist,'assets/feedback-config.js'),'utf8');
 assert(config.includes('https://qeidtbijsdfbkcpwxmfa.supabase.co/functions/v1/feedback'));
 for (const file of actual.filter(f=>f.endsWith('.js'))) {
@@ -61,8 +72,8 @@ for(const group of Object.values(runtimeConfig.resources))if(Array.isArray(group
  if(asset.hash)assert.equal('sha256-'+crypto.createHash('sha256').update(bytes).digest('base64'),asset.hash,`Runtime integrity: ${asset.name}`);
 }
 for(const page of ['admin.html','feedback.html'])assert(fs.readFileSync(path.join(dist,page),'utf8').includes('content="noindex"'));
-const workflow = fs.readFileSync(path.join(root,'.github/workflows/pages.yml'),'utf8');
+const workflow = fs.readFileSync(local ? path.join(__dirname,'../packaging/workflows/pages.yml') : path.join(root,'.github/workflows/pages.yml'),'utf8');
 assert(workflow.includes('workflow_dispatch:') && !/^\s+(push|pull_request):/m.test(workflow));
 assert(workflow.includes('needs: check') && workflow.includes('path: dist'));
 assert(workflow.includes('feedback-origin.test.cjs') && workflow.includes('feedback-api.test.mjs'));
-console.log(`PASS: ${actual.length} release files; hashes, resources, privacy, connected feedback, manual deployment and origin gates.`);
+console.log(`PASS: ${actual.length} files, hashes, links, privacy and ${local?'local-only package with inactive workflow reference':'production origin and deployment gates'}.`);

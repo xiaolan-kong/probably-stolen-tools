@@ -1,12 +1,20 @@
 # 深空当铺工具站
 
-网站版本 `v0.6.1`，适配正式版 `101-Rev5 / Build 27316719`。网页使用 Module Assembler `v2.7.0` 规划核心，支持 14 类原版机器。犯罪金额计算器、服务方案比较、逐日安排、准确声望、分类罪行与当天追加额度。无需安装依赖或登录；计算在浏览器完成，主题偏好保存在本机。
+网站版本 `v0.7.0`，适配正式版 `101-Rev5 / Build 27316719`。网页使用 Module Assembler `v2.7.0` 规划核心，支持 14 类原版机器。犯罪金额计算器、服务方案比较、逐日安排、准确声望、分类罪行与当天追加额度。无需安装依赖或登录；计算在浏览器完成，主题偏好保存在本机。
 
 文字＋图片反馈已接通 Supabase，玩家免登录提交，用私有查询链接查看处理结果；管理员在 `admin.html` 登录、查看、回复。模块组装器支持真实存档、单机与联合装配、共享锁定、按步骤装配指导和实时最佳方案。
 
+## 物品图鉴、人物与玩家问答
+
+[物品图鉴](https://xiaolan-kong.github.io/probably-stolen-tools/items.html)可查状态、用途和取得条件。[人物图鉴](https://xiaolan-kong.github.io/probably-stolen-tools/mechanics.html?tab=people)可反查来访和货单。[机制百科](https://xiaolan-kong.github.io/probably-stolen-tools/mechanics.html)提供专题与试算。仍待确认的条件在对应页面标明。原版图像和游戏内容权利归原权利人所有。
+
+在[玩家问答](https://xiaolan-kong.github.io/probably-stolen-tools/questions.html)按 Tab 补全示例或建议，Esc 取消。点击提问或按 Enter 后网站保存本次问题、分类、游戏版本及匹配结果，供维护者查看和人工回复。选择“只查不提交”可仅在页面内查询。请勿填写隐私信息。请自行保管回执码，持码人可查原文及回复。已匹配的提问仍可转人工。管理页面需登录。后台无自动答复或定时扫描，当前不自动清理历史。需要清理时请通过反馈功能提供问题编号，切勿公开完整回执码。
+
+网站收件复用原有反馈函数。部署新前端前须在同一项目应用新增问答迁移，并更新反馈函数。保持原有管理员与来源配置，问题私表不对外开放。迁移和函数均位于本站发布仓的 backend/supabase 目录，玩家使用工具站无需自行部署。
+
 ## 发布到 GitHub Pages
 
-正式站点：https://xiaolan-kong.github.io/probably-stolen-tools/ 。仓库 `xiaolan-kong/probably-stolen-tools`，发布分支 `main`；本包为 v0.6.1 本地候选。以 GitHub Actions 成功与公开资源核验为上线依据。
+正式站点：https://xiaolan-kong.github.io/probably-stolen-tools/ 。仓库 `xiaolan-kong/probably-stolen-tools`，发布分支 `main`；本包为 v0.7.0 发布包。以 GitHub Actions 成功与公开资源核验为上线依据。
 
 1. 确认公开发布后，将本文件夹内容上传到目标 GitHub 仓库；不要上传整个素材文件夹、本机研究证据、截图、存档或游戏程序。
 2. 仓库 **Settings → Pages → Source** 选择 **GitHub Actions**。
@@ -107,7 +115,7 @@ node tests/release.test.cjs
 
 反馈初期限额：每条3000字、最多3张图片（每张5 MB），全站滚动24小时最多30条，总图片预留750 MiB。免费项目连续7天低活跃可能暂停，需要站主在 Supabase 恢复；没有付费升级或自动保活。后台会话保留在当前页面内存，刷新后需重新登录。没有邮件通知、追加消息或公开反馈列表。
 
-历史版本已验证过云端提交、图片读取、管理员回复、刷新查询及权限拒绝。本地 v0.6.1 候选以模拟反馈响应验证表单与返回导航。大陆各节点访问／上传不作保证。Supabase 架构在 `backend/supabase`，这些文件不属于 Pages 上传的 `dist`。
+历史版本已验证过云端提交、图片读取、管理员回复、刷新查询及权限拒绝。本地 v0.7.0 候选以模拟反馈响应验证表单与返回导航。大陆各节点访问／上传不作保证。Supabase 架构在 `backend/supabase`，这些文件不属于 Pages 上传的 `dist`。
 
 ## 访问统计
 

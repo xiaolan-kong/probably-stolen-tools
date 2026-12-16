@@ -28,6 +28,7 @@
     submit.textContent='暂时无法提交';
   } else if(feedbackBase){
     document.querySelector('.feedback-notice').textContent='仅在提交时发送你填写的文字、图片和勾选的附带信息。截图请避开账号、密码等私人内容。';
+    if(window.PS_FEEDBACK.local)document.querySelector('.feedback-notice').textContent='本机测试。仅在提交时将文字、图片和勾选的附带信息交给本机预览服务，不发送到正式站。';
     submit.textContent='提交反馈';
   } else {
     document.querySelector('.feedback-notice').textContent='接收后台尚未配置，填写内容和图片不会发送。';

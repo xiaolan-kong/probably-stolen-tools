@@ -11,8 +11,8 @@ async function bodyBytes(request,limit=MAX_BODY) {
   while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();fail(413,'内容过大。');}chunks.push(value);}
   const bytes=new Uint8Array(size);let offset=0;for(const part of chunks){bytes.set(part,offset);offset+=part.length;}return bytes;
 }
-async function jsonBody(request) {
-  try{return JSON.parse(new TextDecoder().decode(await bodyBytes(request,20000)));}catch(e){if(e.status)throw e;fail(400,'请求格式错误。');}
+async function jsonBody(request,limit=20000) {
+  try{return JSON.parse(new TextDecoder().decode(await bodyBytes(request,limit)));}catch(e){if(e.status)throw e;fail(400,'请求格式错误。');}
 }
 function imageType(bytes) {
   const prefix=Array.from(bytes.slice(0,12));
@@ -20,6 +20,36 @@ function imageType(bytes) {
   if(prefix[0]===255&&prefix[1]===216&&prefix[2]===255)return ['image/jpeg','jpg'];
   if(new TextDecoder().decode(bytes.slice(0,4))==='RIFF'&&new TextDecoder().decode(bytes.slice(8,12))==='WEBP')return ['image/webp','webp'];
   fail(400,'图片格式不正确，请使用 JPG、PNG 或 WebP。');
+}
+// Question records, ordinary feedback and page counters use separate storage.
+// A caller-supplied article is a local FAQ identifier, never a URL.
+const QUESTION_BUILD=27316719;
+const questionGroups=['待归类','水务','机器与模组','经营交易','治安记录','养殖与水培','搜寻与收藏','人物剧情','物品图鉴','其他机制','网站使用'];
+const validShape=(value,keys)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(k=>keys.includes(k));
+const questionText=(s,n)=>typeof s==='string'&&s.length<=n&&s.isWellFormed()&&
+  !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/.test(s);
+const idOK=id=>typeof id==='string'&&id===id.toLowerCase()&&UUID.test(id);
+const revOK=rev=>Number.isSafeInteger(rev)&&rev>=1&&rev<2147483647;
+const project=(row,fields)=>Object.fromEntries(fields.map(name=>[name,row[name]]));
+const summaryFields=['id','build','created','rev','category','state','updated'];
+function questionDetail(record,admin=false) {
+  const item=project(record,['message','build','created']);
+  const fields=['rev','state','category','reply','article','created'];
+  if(admin)fields.push('evidence');
+  item.updates=record.updates.map(row=>project(row,fields));
+  return item;
+}
+function answerFields(value) {
+  const {reply='',evidence='',article='',category,state}=value;
+  const final=state==='已答复'||state==='已修订';
+  if(!revOK(value.rev)||!questionText(reply,3000)||!questionText(evidence,4000)||
+      typeof article!=='string'||(article&&!/^[a-zA-Z0-9_-]{1,96}$/.test(article)))fail(400,'请检查修订号、答复、依据和条目编号。');
+  if(!['待核实','研究中','待实测','已答复','已修订'].includes(state)||
+     (category!==undefined&&!questionGroups.includes(category))||(article&&!final))fail(400,'请检查状态、分类或条目编号。');
+  if(final&&category==='待归类')fail(400,'正式答复需要具体分类。');
+  if((final||state==='待实测')&&!reply.trim())fail(400,'请写答复或实测条件。');
+  if(final&&!evidence.trim())fail(400,'答复需要私有核验依据。');
+  return {p_rev:value.rev,p_build:QUESTION_BUILD,p_reply:reply.trim(),p_evidence:evidence.trim(),p_article:article};
 }
 export function createHandler(config,fetcher=fetch) {
   const {url,key,origins=[],adminIds=[]}=config;
@@ -29,6 +59,12 @@ export function createHandler(config,fetcher=fetch) {
     if(!response.ok){
       if(route.startsWith('/auth/v1/token') && response.status===400)fail(401,'账号或密码不正确。');
       if(response.status===429)fail(429,'请求过于频繁，请稍后再试。');
+      if(route.startsWith('/rest/v1/rpc/question_')){
+        if(data?.message==='question_missing')fail(404,'问题不存在或回执无效。');
+        if(data?.message==='question_conflict')fail(409,'问题已更新、已处理或无权处理。请重新读取。');
+        if(data?.message==='question_invalid')fail(400,'请检查状态、分类和修订内容。');
+        if(data?.message==='question_daily_limit')fail(429,'今天的问题接收量已满，请稍后再试。');
+      }
       if(data?.message?.includes('feedback_conflict'))fail(409,'此提交编号已被使用，请重新打开反馈。');
       if(data?.message?.includes('feedback_daily_limit'))fail(429,'今天的反馈接收量已满，请明天再试。');
       if(data?.message?.includes('feedback_storage_limit'))fail(503,'反馈存储暂满，请稍后再试。');
@@ -38,9 +74,48 @@ export function createHandler(config,fetcher=fetch) {
   }
   async function admin(request) {
     const token=request.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1];
-    if(!token)fail(401,'请先登录管理后台。');
+    if(!token||token===key)fail(401,'请先登录管理后台。');
     const user=await api('/auth/v1/user',{token});
     if(!adminIds.includes(user.id))fail(403,'此账号不是反馈管理员。');
+  }
+  const questions=(name,body)=>api('/rest/v1/rpc/question_'+name,{method:'POST',body});
+  async function playerQuestion(request,route) {
+    const value=await jsonBody(request);
+    const submit=route==='/questions',follow=route==='/questions/follow';
+    const fields=submit?['id','token','message','category','build','matched']:['id','token'];
+    if(!validShape(value,fields)||!idOK(value.id)||typeof value.token!=='string'||!TOKEN.test(value.token))
+      fail(submit?400:404,submit?'请重新打开提问表单。':'问题不存在或回执无效。');
+    const receipt={p_id:value.id,p_token_hash:await sha(value.token)};
+    if(!submit&&!follow)return questionDetail(await questions('record',{...receipt,p_admin:false}));
+    if(follow){
+      await questions('follow',{...receipt,p_build:QUESTION_BUILD});
+      return {ok:true};
+    }
+    if(value.build!==QUESTION_BUILD)fail(409,'游戏版本不匹配，请刷新页面后再提交。');
+    if(!questionGroups.includes(value.category)||!questionText(value.message,1500)||!value.message.trim()||
+        typeof value.matched!=='boolean')fail(400,'请检查分类和问题内容，最多 1500 字。');
+    const {category,build,matched}=value,message=value.message.trim();
+    const limit=Number(config.questionDailyLimit||300);
+    if(!Number.isSafeInteger(limit)||limit<1||limit>100000)fail(503,'提问额度配置错误。');
+    await questions('submit',{...receipt,p_payload_hash:await sha(JSON.stringify([category,message,build,matched])),
+      p_message:message,p_category:category,p_build:build,p_matched:matched,p_limit:limit});
+    return {ok:true};
+  }
+  async function adminQuestion(request,route,search) {
+    if(route==='/admin/questions'&&request.method==='GET'){
+      const scope=search.get('scope')??'waiting',page=search.get('page')??'0';
+      if([...search.keys()].some(k=>!['page','scope'].includes(k)||search.getAll(k).length>1)||
+        !['waiting','matched','all'].includes(scope)||!/^(?:0|[1-9]\d{0,3}|10000)$/.test(page))fail(400,'请检查范围和页码。');
+      return (await questions('index',{p_page:Number(page),p_scope:scope})).map(row=>project(row,summaryFields));
+    }
+    const id=route.slice('/admin/questions/'.length);
+    if(!idOK(id)||search.size)fail(404,'无此问题。');
+    if(request.method==='GET')return questionDetail(await questions('record',{p_id:id,p_admin:true,p_token_hash:null}),true);
+    if(request.method!=='PATCH')fail(404,'接口不存在。');
+    const value=await jsonBody(request,40000);
+    if(!validShape(value,['rev','state','category','article','reply','evidence']))fail(400,'请检查修订字段。');
+    await questions('review',{p_id:id,p_state:value.state,p_category:value.category??null,...answerFields(value)});
+    return {ok:true};
   }
   async function ticket(id,request,isAdmin) {
     if(!UUID.test(id))fail(404,'找不到这条反馈。');
@@ -64,9 +139,13 @@ export function createHandler(config,fetcher=fetch) {
     const respond=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
     try {
       if(!url||!key||!origins.length||!adminIds.length)fail(503,'反馈后台尚未完成配置。');
+      const pathname=new URL(request.url).pathname.replace(/^.*\/feedback(?=\/|$)/,'').replace(/\/$/,'')||'/';
       if(!origins.includes(origin))fail(403,'请求来源未获允许。');
       if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
-      const pathname=new URL(request.url).pathname.replace(/^.*\/feedback(?=\/|$)/,'').replace(/\/$/,'')||'/';
+      if(['/questions','/questions/status','/questions/follow'].includes(pathname)){
+        if(request.method!=='POST'||new URL(request.url).search)fail(404,'接口不存在。');
+        return respond(await playerQuestion(request,pathname),pathname==='/questions'?201:200);
+      }
       if(pathname==='/page-view'&&request.method==='POST'){
         const body=await jsonBody(request);
         if(!body||Object.keys(body).length!==1||!['calculator','assembler','feedback','guides'].includes(body.page))fail(400,'页面类型无效。');
@@ -108,6 +187,8 @@ export function createHandler(config,fetcher=fetch) {
       }
       if(pathname.startsWith('/admin/')){
         await admin(request);
+        if(pathname==='/admin/questions'||pathname.startsWith('/admin/questions/'))
+          return respond(await adminQuestion(request,pathname,new URL(request.url).searchParams));
         if(pathname==='/admin/analytics'&&request.method==='GET'){
           const since=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()-29*86400000));
           return respond(await api(`/rest/v1/page_views_daily?day=gte.${since}&select=day,page,views&order=day.desc,page.asc&limit=120`));
